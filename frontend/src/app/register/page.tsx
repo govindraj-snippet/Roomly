@@ -42,19 +42,57 @@ export default function RegisterPage() {
 
     setLoading(true)
 
+    // Debug: log form data
+    console.log('Attempting registration with:', {
+      name: formData.name,
+      email: formData.email,
+      passwordLength: formData.password.length
+    })
+
     try {
-      await authApi.register({
+      // Step 1: Register
+      console.log('Calling authApi.register...')
+      const registerResponse = await authApi.register({
         name: formData.name,
         email: formData.email,
         password: formData.password,
       })
 
-      // Auto-login after registration
-      const tokens = await authApi.login(formData.email, formData.password)
-      setTokens(tokens)
-      router.push('/dashboard')
+      console.log('Registration successful:', registerResponse)
+
+      // Step 2: Auto-login after registration
+      try {
+        const response = await authApi.login(formData.email, formData.password)
+        setTokens(response.tokens)
+        router.push('/dashboard')
+      } catch (loginErr: any) {
+        console.error('Login after registration failed:', loginErr)
+        setError(loginErr.response?.data?.detail || 'Login failed after registration. Please try logging in manually.')
+      }
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Registration failed. Please try again.')
+      console.error('Registration failed:', err)
+      console.error('Error response:', err.response)
+      console.error('Error data:', err.response?.data)
+      console.error('Error status:', err.response?.status)
+
+      // Try to get detailed error message
+      let errorMessage = 'Registration failed. Please try again.'
+
+      if (err.response?.data) {
+        if (typeof err.response.data === 'string') {
+          errorMessage = err.response.data
+        } else if (err.response.data.detail) {
+          errorMessage = err.response.data.detail
+        } else if (err.response.data.message) {
+          errorMessage = err.response.data.message
+        } else if (err.response.data.error) {
+          errorMessage = err.response.data.error
+        }
+      } else if (err.message) {
+        errorMessage = err.message
+      }
+
+      setError(errorMessage)
     } finally {
       setLoading(false)
     }

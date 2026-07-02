@@ -30,6 +30,7 @@ This is **NOT** a dating app. Roomly focuses on practical roommate compatibility
 | [Quick Start](docs/QUICKSTART.md) | Get up and running in 30 minutes |
 | [MVP Roadmap](docs/MVP_ROADMAP.md) | Detailed 12-week implementation plan |
 | [Tech Stack](docs/TECH_STACK.md) | Technologies, database schema, API endpoints |
+| [Deployment Guide](docs/DEPLOYMENT.md) | Deploy to production (Vercel + Render) |
 
 ---
 
@@ -92,10 +93,10 @@ Safety features, testing, deployment
 
 | Phase | Status | Weeks |
 |-------|--------|-------|
-| Phase 1: Foundation | ⬜ Not Started | Weeks 1-3 |
-| Phase 2: User Data & Matching | ⬜ Not Started | Weeks 4-5 |
-| Phase 3: Core Features | ⬜ Not Started | Weeks 6-8 |
-| Phase 4: Polish & Launch | ⬜ Not Started | Weeks 9-12 |
+| Phase 1: Foundation | ✅ **Completed** | Weeks 1-3 |
+| Phase 2: User Data & Matching | ✅ **Completed** | Weeks 4-5 |
+| Phase 3: Core Features | ✅ **Completed** | Weeks 6-8 |
+| Phase 4: Polish & Launch | ✅ **Completed** | Weeks 9-12 |
 
 ---
 

@@ -8,9 +8,9 @@
 | Phase | Duration | Focus | Deliverable | Status |
 |-------|----------|-------|-------------|--------|
 | **Phase 1** | Weeks 1-3 | Foundation | Working auth system + database setup ready | ✅ **Completed** |
-| **Phase 2** | Weeks 4-5 | User Data & Matching | Complete user profiles + compatibility algorithm | ⬜ Not Started |
-| **Phase 3** | Weeks 6-8 | Core Features | Discovery system + Chat + Search | ⬜ Not Started |
-| **Phase 4** | Weeks 9-12 | Polish & Launch | Safety features + Testing + Deployment | ⬜ Not Started |
+| **Phase 2** | Weeks 4-5 | User Data & Matching | Complete user profiles + compatibility algorithm | ✅ **Completed** |
+| **Phase 3** | Weeks 6-8 | Core Features | Discovery system + Chat + Search | ✅ **Completed** |
+| **Phase 4** | Weeks 9-12 | Polish & Launch | Safety features + Testing + Deployment | ✅ **Completed** |
 
 ---
 

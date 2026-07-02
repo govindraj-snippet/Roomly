@@ -43,9 +43,17 @@ async def create_preferences(
 
     # Create new preferences
     preferences = Preference(
-        user_id=current_user.id,
-        **preferences_data.model_dump(exclude_none=True)
+        user_id=current_user.id
     )
+
+    # Set basic fields
+    update_data = preferences_data.model_dump(exclude_none=True, exclude={"preferred_areas"})
+    for field, value in update_data.items():
+        setattr(preferences, field, value)
+
+    # Handle preferred_areas separately
+    if preferences_data.preferred_areas:
+        preferences.set_preferred_areas(preferences_data.preferred_areas)
 
     db.add(preferences)
     await db.commit()
@@ -97,17 +105,29 @@ async def update_preferences(
 
     if preferences:
         # Update existing preferences
-        for field, value in preferences_data.model_dump(exclude_none=True).items():
+        update_data = preferences_data.model_dump(exclude_none=True, exclude={"preferred_areas"})
+        for field, value in update_data.items():
             setattr(preferences, field, value)
+
+        # Handle preferred_areas separately
+        if preferences_data.preferred_areas is not None:
+            preferences.set_preferred_areas(preferences_data.preferred_areas)
+
         await db.commit()
         await db.refresh(preferences)
         return preferences
     else:
         # Create new preferences
-        new_preferences = Preference(
-            user_id=current_user.id,
-            **preferences_data.model_dump(exclude_none=True)
-        )
+        new_preferences = Preference(user_id=current_user.id)
+
+        update_data = preferences_data.model_dump(exclude_none=True, exclude={"preferred_areas"})
+        for field, value in update_data.items():
+            setattr(new_preferences, field, value)
+
+        # Handle preferred_areas separately
+        if preferences_data.preferred_areas:
+            new_preferences.set_preferred_areas(preferences_data.preferred_areas)
+
         db.add(new_preferences)
         await db.commit()
         await db.refresh(new_preferences)

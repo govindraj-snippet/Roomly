@@ -23,8 +23,8 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const tokens = await authApi.login(email, password)
-      setTokens(tokens)
+      const response = await authApi.login(email, password)
+      setTokens(response.tokens)
       router.push('/dashboard')
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Login failed. Please check your credentials.')

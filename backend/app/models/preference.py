@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import uuid4
 
-from sqlalchemy import String, Integer, Text, ARRAY
+from sqlalchemy import String, Integer, Text, JSON
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -35,9 +35,11 @@ class Preference(Base, TimestampMixin):
         nullable=True,
         index=True
     )
-    preferred_areas: Mapped[Optional[list[str]]] = mapped_column(
-        ARRAY(String(100), dimensions=1),
-        nullable=True
+    # JSON string for array storage - SQLite compatible
+    preferred_areas: Mapped[Optional[dict]] = mapped_column(
+        JSON,
+        nullable=True,
+        default=list
     )
 
     # Budget Preferences (Must align for shared expenses - 20% of compatibility score)
@@ -105,6 +107,22 @@ class Preference(Base, TimestampMixin):
         Text,
         nullable=True
     )
+
+    @property
+    def preferred_areas_list(self) -> list[str]:
+        """Get preferred_areas as a list."""
+        if self.preferred_areas is None:
+            return []
+        if isinstance(self.preferred_areas, list):
+            return self.preferred_areas
+        if isinstance(self.preferred_areas, dict):
+            return list(self.preferred_areas.values()) if self.preferred_areas else []
+        return []
+
+    def set_preferred_areas(self, areas: list[str]) -> None:
+        """Set preferred_areas from a list."""
+        # Store as list in JSON field
+        self.preferred_areas = areas if areas else None  # type: ignore
 
     def __repr__(self) -> str:
         return f"<Preference(user_id={self.user_id}, city={self.preferred_city}, budget={self.min_rent_budget}-{self.max_rent_budget})>"

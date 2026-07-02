@@ -27,6 +27,7 @@ def upgrade() -> None:
             sa.String(36),
             primary_key=True,
         ),
+        # Location Preferences
         sa.Column(
             "preferred_city",
             sa.String(100),
@@ -34,9 +35,10 @@ def upgrade() -> None:
         ),
         sa.Column(
             "preferred_areas",
-            sa.ARRAY(sa.String(100)),
+            sa.JSON(),
             nullable=True,
         ),
+        # Budget Preferences
         sa.Column(
             "min_rent_budget",
             sa.Integer(),
@@ -47,11 +49,13 @@ def upgrade() -> None:
             sa.Integer(),
             nullable=True,
         ),
+        # Room Requirements
         sa.Column(
             "room_type",
             sa.String(50),
             nullable=True,
         ),
+        # Lifestyle Habits
         sa.Column(
             "smoking_preference",
             sa.String(20),
@@ -72,36 +76,41 @@ def upgrade() -> None:
             sa.String(20),
             nullable=True,
         ),
+        # Cleanliness Level
         sa.Column(
             "cleanliness_level",
             sa.Integer(),
             nullable=True,
         ),
+        # Guest Policy
         sa.Column(
             "guest_policy",
             sa.String(20),
             nullable=True,
         ),
+        # Work Pattern
         sa.Column(
             "work_pattern",
             sa.String(50),
             nullable=True,
         ),
+        # Additional Notes
         sa.Column(
             "additional_notes",
             sa.Text(),
             nullable=True,
         ),
+        # Timestamps
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
+            server_default=sa.text("CURRENT_TIMESTAMP"),
             nullable=False,
         ),
         sa.Column(
             "updated_at",
             sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
+            server_default=sa.text("CURRENT_TIMESTAMP"),
             nullable=False,
         ),
     )

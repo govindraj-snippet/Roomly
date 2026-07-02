@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { usersApi } from '@/lib/api'
@@ -81,33 +82,68 @@ export default function DashboardPage() {
                 <p><strong>Email:</strong> {user?.email}</p>
                 <p><strong>Verified:</strong> {user?.is_verified ? '✅ Yes' : '❌ No'}</p>
                 <p><strong>Member since:</strong> {user?.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}</p>
+                <div className="pt-2">
+                  <Link href="/profile">
+                    <Button size="sm" variant="outline">Edit Profile</Button>
+                  </Link>
+                </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Next Steps</CardTitle>
-                <CardDescription>Complete your profile to start finding roommates</CardDescription>
+                <CardTitle>Quick Actions</CardTitle>
+                <CardDescription>Find roommates and manage your connections</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between p-3 bg-gray-50 rounded">
-                  <span>Complete your preferences</span>
-                  <Button size="sm" disabled>
-                    Coming Soon
-                  </Button>
-                </div>
-                <div className="flex items-center justify-between p-3 bg-gray-50 rounded">
-                  <span>Browse compatible roommates</span>
-                  <Button size="sm" disabled>
-                    Coming Soon
-                  </Button>
-                </div>
-                <div className="flex items-center justify-between p-3 bg-gray-50 rounded">
-                  <span>View your matches</span>
-                  <Button size="sm" disabled>
-                    Coming Soon
-                  </Button>
-                </div>
+              <CardContent className="space-y-3">
+                <Link href="/discover" className="block">
+                  <div className="flex items-center justify-between p-3 bg-blue-50 hover:bg-blue-100 rounded transition-colors">
+                    <div>
+                      <p className="font-medium">Discover Roommates</p>
+                      <p className="text-sm text-gray-600">Browse compatible matches</p>
+                    </div>
+                    <span>🔍</span>
+                  </div>
+                </Link>
+                <Link href="/search" className="block">
+                  <div className="flex items-center justify-between p-3 bg-green-50 hover:bg-green-100 rounded transition-colors">
+                    <div>
+                      <p className="font-medium">Advanced Search</p>
+                      <p className="text-sm text-gray-600">Filter by specific preferences</p>
+                    </div>
+                    <span>🎯</span>
+                  </div>
+                </Link>
+                <Link href="/connections" className="block">
+                  <div className="flex items-center justify-between p-3 bg-purple-50 hover:bg-purple-100 rounded transition-colors">
+                    <div>
+                      <p className="font-medium">My Connections</p>
+                      <p className="text-sm text-gray-600">View your matches and requests</p>
+                    </div>
+                    <span>👥</span>
+                  </div>
+                </Link>
+                <Link href="/chats" className="block">
+                  <div className="flex items-center justify-between p-3 bg-yellow-50 hover:bg-yellow-100 rounded transition-colors">
+                    <div>
+                      <p className="font-medium">Messages</p>
+                      <p className="text-sm text-gray-600">Chat with your matches</p>
+                    </div>
+                    <span>💬</span>
+                  </div>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Preferences</CardTitle>
+                <CardDescription>Update your roommate preferences</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Link href="/preferences">
+                  <Button className="w-full">Complete Preferences</Button>
+                </Link>
               </CardContent>
             </Card>
           </div>

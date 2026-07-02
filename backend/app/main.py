@@ -3,14 +3,16 @@ Roomly API - Main Application Entry Point
 """
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
+from pathlib import Path
 
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import settings
-from app.api import auth, users, preferences
+from app.api import auth, users, preferences, matches, discovery, chat, search, safety, notifications
 from app.db.base import Base
 from app.core.redis import close_redis
 
@@ -22,25 +24,25 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
     Manages startup and shutdown events.
     """
     # Startup
-    print(f"🚀 Starting {settings.APP_NAME} v{settings.APP_VERSION}")
-    print(f"📚 Debug mode: {settings.DEBUG}")
+    print(f"Starting {settings.APP_NAME} v{settings.APP_VERSION}")
+    print(f"Debug mode: {settings.DEBUG}")
 
     # Create database tables for SQLite
     if "sqlite" in settings.DATABASE_URL:
-        print("🗄️ Using SQLite - creating tables on startup")
+        print("Using SQLite - creating tables on startup")
         engine = create_async_engine(settings.DATABASE_URL, echo=False)
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         await engine.dispose()
-        print("✅ Database tables created")
+        print("Database tables created")
     else:
-        print(f"🔗 Database: {settings.DATABASE_URL.split('@')[-1]}")
+        print(f"Database: {settings.DATABASE_URL.split('@')[-1]}")
 
     yield
 
     # Shutdown
     await close_redis()
-    print("👋 Shutting down application...")
+    print("Shutting down application...")
 
 
 # Create FastAPI application
@@ -54,14 +56,27 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Configure CORS - using built-in middleware with explicit origins
+origins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+    "http://localhost:3002",
+    "http://127.0.0.1:3002",
+    "http://localhost:3003",
+    "http://127.0.0.1:3003",
+    "http://localhost:3004",
+    "http://127.0.0.1:3004",
+]
 
-# Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins_list,
+    allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["Content-Length", "Content-Type"],
 )
 
 
@@ -69,6 +84,18 @@ app.add_middleware(
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(users.router, prefix=settings.API_V1_PREFIX)
 app.include_router(preferences.router, prefix=settings.API_V1_PREFIX)
+app.include_router(matches.router, prefix=settings.API_V1_PREFIX)
+app.include_router(discovery.router, prefix=settings.API_V1_PREFIX)
+app.include_router(chat.router, prefix=settings.API_V1_PREFIX)
+app.include_router(search.router, prefix=settings.API_V1_PREFIX)
+app.include_router(safety.router, prefix=settings.API_V1_PREFIX)
+app.include_router(notifications.router, prefix=settings.API_V1_PREFIX)
+
+
+# Serve static files (uploaded images)
+uploads_dir = Path("uploads/profiles")
+uploads_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 
 # Health check endpoint
