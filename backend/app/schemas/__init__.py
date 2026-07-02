@@ -17,6 +17,12 @@ from app.schemas.common import (
     PaginationParams,
     PaginatedResponse,
 )
+from app.schemas.preference import (
+    PreferenceBase,
+    PreferenceCreate,
+    PreferenceUpdate,
+    PreferenceResponse,
+)
 
 __all__ = [
     "UserBase",
@@ -31,4 +37,8 @@ __all__ = [
     "ErrorResponse",
     "PaginationParams",
     "PaginatedResponse",
+    "PreferenceBase",
+    "PreferenceCreate",
+    "PreferenceUpdate",
+    "PreferenceResponse",
 ]

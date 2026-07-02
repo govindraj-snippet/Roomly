@@ -1,21 +1,29 @@
 """
 Authentication API endpoints.
 """
-from datetime import timedelta
+from datetime import timedelta, datetime
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, Cookie, status, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Optional
+from pydantic import BaseModel, EmailStr
 
 from app.core.config import settings
+from app.core.cookies import set_auth_cookies, clear_auth_cookies
 from app.core.security import (
     create_access_token,
     create_refresh_token,
     verify_password,
     get_password_hash,
     verify_token,
+)
+from app.core.email import (
+    generate_verification_token,
+    generate_verification_link,
+    send_verification_email,
 )
 from app.db.session import get_db
 from app.models.user import User
@@ -25,9 +33,22 @@ from app.api.deps import get_current_user
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
-@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+# Request/Response models for email verification
+class EmailVerificationRequest(BaseModel):
+    """Request model for sending verification email."""
+    email: EmailStr
+
+
+class EmailVerifyRequest(BaseModel):
+    """Request model for verifying email."""
+    token: str
+    email: EmailStr
+
+
+@router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(
     user_data: UserCreate,
+    response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """
@@ -80,12 +101,28 @@ async def register(
     await db.commit()
     await db.refresh(user)
 
-    return user
+    # Create tokens
+    access_token = create_access_token(subject=user.id)
+    refresh_token = create_refresh_token(subject=user.id)
+
+    # Set HttpOnly cookies
+    set_auth_cookies(response, access_token, refresh_token)
+
+    return {
+        "message": "Registration successful",
+        "user": UserResponse.model_validate(user),
+        "tokens": {
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "bearer"
+        }
+    }
 
 
-@router.post("/login", response_model=Token)
+@router.post("/login")
 async def login(
     user_data: UserLogin,
+    response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """
@@ -125,21 +162,44 @@ async def login(
     access_token = create_access_token(subject=user.id)
     refresh_token = create_refresh_token(subject=user.id)
 
+    # Set HttpOnly cookies
+    set_auth_cookies(response, access_token, refresh_token)
+
     return {
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "token_type": "bearer",
+        "message": "Login successful",
+        "user": UserResponse.model_validate(user),
+        "tokens": {
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "bearer"
+        }
     }
 
 
-@router.post("/refresh", response_model=Token)
+@router.post("/logout")
+async def logout(response: Response) -> Any:
+    """
+    Logout user by clearing cookies.
+    """
+    clear_auth_cookies(response)
+    return {"message": "Logout successful"}
+
+
+@router.post("/refresh")
 async def refresh_token(
-    refresh_token: str,
+    response: Response,
+    refresh_token: Optional[str] = Cookie(None),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """
-    Refresh access token using refresh token.
+    Refresh access token using refresh token from cookie.
     """
+    if refresh_token is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token not found"
+        )
+
     user_id = verify_token(refresh_token)
     if user_id is None:
         raise HTTPException(
@@ -161,10 +221,16 @@ async def refresh_token(
     access_token = create_access_token(subject=user.id)
     new_refresh_token = create_refresh_token(subject=user.id)
 
+    # Set HttpOnly cookies
+    set_auth_cookies(response, access_token, new_refresh_token)
+
     return {
-        "access_token": access_token,
-        "refresh_token": new_refresh_token,
-        "token_type": "bearer",
+        "message": "Token refresh successful",
+        "tokens": {
+            "access_token": access_token,
+            "refresh_token": new_refresh_token,
+            "token_type": "bearer"
+        }
     }
 
 
@@ -205,3 +271,116 @@ async def google_oauth(
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
         detail="Google OAuth not yet implemented"
     )
+
+
+@router.post("/send-verification")
+async def send_verification_email_endpoint(
+    data: EmailVerificationRequest,
+    db: AsyncSession = Depends(get_db),
+) -> Any:
+    """
+    Send email verification link.
+
+    - **email**: Email address to send verification link to
+
+    This endpoint generates a verification token and sends an email
+    with the verification link.
+    """
+    # Find user by email
+    result = await db.execute(
+        select(User).where(User.email == data.email)
+    )
+    user = result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+
+    if user.is_verified:
+        return {
+            "message": "Email already verified",
+            "verified": True
+        }
+
+    # Generate verification token
+    token = generate_verification_token()
+
+    # Store token and expiration (24 hours from now)
+    from datetime import timedelta
+    user.verification_token = token
+    user.verification_token_expires = datetime.utcnow() + timedelta(hours=24)
+
+    await db.commit()
+
+    # Generate verification link
+    verification_link = generate_verification_link(user.email, token)
+
+    # Send email
+    await send_verification_email(user.email, user.name, verification_link)
+
+    return {
+        "message": "Verification email sent",
+        "email": user.email
+    }
+
+
+@router.post("/verify-email")
+async def verify_email_endpoint(
+    data: EmailVerifyRequest,
+    db: AsyncSession = Depends(get_db),
+) -> Any:
+    """
+    Verify email with token.
+
+    - **token**: Verification token from email
+    - **email**: Email address to verify
+
+    This endpoint verifies the email using the token sent in the email.
+    """
+    # Find user by email
+    result = await db.execute(
+        select(User).where(User.email == data.email)
+    )
+    user = result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+
+    # Check if already verified
+    if user.is_verified:
+        return {
+            "message": "Email already verified",
+            "verified": True
+        }
+
+    # Check if token matches
+    if user.verification_token != data.token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid verification token"
+        )
+
+    # Check if token expired
+    if user.verification_token_expires and user.verification_token_expires < datetime.utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verification token expired. Please request a new one."
+        )
+
+    # Verify email
+    user.is_verified = True
+    user.verified_at = datetime.utcnow()
+    user.verification_token = None
+    user.verification_token_expires = None
+
+    await db.commit()
+
+    return {
+        "message": "Email verified successfully",
+        "verified": True
+    }
