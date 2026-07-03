@@ -1,0 +1,219 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Modern Minimal - Light Mode */
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 217 91% 60%; /* Refined blue */
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 217 91% 60%;
+    --radius: 0.5rem;
+
+    /* Custom colors for Modern Minimal */
+    --gray-50: 250 0% 98%;
+    --gray-100: 250 0% 96%;
+    --gray-200: 250 0% 92%;
+    --gray-300: 250 0% 86%;
+    --gray-400: 250 0% 72%;
+    --gray-500: 250 0% 56%;
+    --gray-600: 250 0% 40%;
+    --gray-700: 250 0% 32%;
+    --gray-800: 250 0% 24%;
+    --gray-900: 250 0% 12%;
+  }
+
+  .dark {
+    /* Modern Minimal - Dark Mode */
+    --background: 250 0% 8%;
+    --foreground: 210 40% 98%;
+    --card: 250 0% 10%;
+    --card-foreground: 210 40% 98%;
+    --popover: 250 0% 10%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217 91% 70%; /* Brighter blue for dark mode */
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 250 0% 15%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 250 0% 15%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 250 0% 15%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 250 0% 20%;
+    --input: 250 0% 20%;
+    --ring: 224.3 76.3% 48%;
+
+    /* Custom colors for dark mode */
+    --gray-50: 250 0% 12%;
+    --gray-100: 250 0% 15%;
+    --gray-200: 250 0% 18%;
+    --gray-300: 250 0% 22%;
+    --gray-400: 250 0% 28%;
+    --gray-500: 250 0% 36%;
+    --gray-600: 250 0% 44%;
+    --gray-700: 250 0% 52%;
+    --gray-800: 250 0% 60%;
+    --gray-900: 250 0% 72%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Smooth transitions for theme changes */
+  body,
+  header,
+  main,
+  footer,
+  .card,
+  .input,
+  .button {
+    @apply transition-colors duration-300;
+  }
+}
+
+@layer utilities {
+  /* Animation utilities */
+  .animate-in {
+    animation: animateIn 0.4s ease-out forwards;
+  }
+
+  .animate-out {
+    animation: animateOut 0.3s ease-in forwards;
+  }
+
+  @keyframes animateIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes animateOut {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+
+  /* Shimmer animation for loading states */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 0%,
+      hsl(var(--muted-foreground) / 0.1) 50%,
+      hsl(var(--muted)) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+
+  /* Subtle pulse animation */
+  .pulse-subtle {
+    animation: pulse-subtle 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-subtle {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.8;
+    }
+  }
+
+  /* Reduced motion support */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* Focus visible styles */
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+
+  /* Glassmorphism utility */
+  .glass {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .dark .glass {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* Selection color */
+::selection {
+  background-color: hsl(var(--primary) / 0.3);
+  color: hsl(var(--primary-foreground));
+}
