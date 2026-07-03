@@ -1,13 +1,13 @@
 # FastAPI and server
 fastapi==0.110.0
 uvicorn[standard]==0.27.0
-pydantic==2.6.1
-pydantic-settings==2.1.0
+pydantic>=2.13.0
+pydantic-settings>=2.14.0
 python-multipart==0.0.9
 
 # Database
-sqlalchemy==2.0.25
-asyncpg==0.29.0
+sqlalchemy>=2.0.36
+# asyncpg==0.29.0  # Requires C++ build tools - use SQLite for local dev
 alembic==1.13.1
 
 # Authentication
@@ -17,7 +17,7 @@ python-dotenv==1.0.1
 
 # HTTP client
 httpx==0.26.0
-aiohttp==3.9.3
+# aiohttp==3.9.3  # Requires C++ build tools - use httpx instead
 
 # CORS
 python-multipart==0.0.9

@@ -1,12 +1,23 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
 import { validateStep, type PreferenceFormData } from '@/lib/validations/preferences'
+import { Navigation } from '@/components/layout/Navigation'
+import { LoadingState } from '@/components/layout/LoadingState'
+import { fadeIn, slideUp, staggerContainer } from '@/lib/animations'
+import {
+  MapPin, Home, Moon, Coffee, Users, Briefcase,
+  Sparkles, ChevronLeft, ChevronRight, CheckCircle,
+  AlertCircle, TrendingUp, Save, ArrowRight
+} from 'lucide-react'
+import Link from 'next/link'
 
 const EMPTY_PREFERENCES: PreferenceFormData = {
   preferred_city: '',
@@ -24,47 +35,57 @@ const EMPTY_PREFERENCES: PreferenceFormData = {
   additional_notes: ''
 }
 
-// Step configurations
 const STEPS = [
   {
     title: 'Location & Budget',
     description: 'Where do you want to live and what can you afford?',
-    icon: '📍'
+    icon: MapPin,
+    color: 'from-blue-500 to-cyan-500'
   },
   {
     title: 'Room Requirements',
     description: 'What kind of room are you looking for?',
-    icon: '🏠'
+    icon: Home,
+    color: 'from-purple-500 to-pink-500'
   },
   {
     title: 'Daily Habits',
     description: '⚡ These affect daily compatibility',
-    icon: '💤'
+    icon: Moon,
+    color: 'from-indigo-500 to-purple-500'
   },
   {
     title: 'Lifestyle & Social',
     description: 'Your social patterns and preferences',
-    icon: '🎉'
+    icon: Coffee,
+    color: 'from-amber-500 to-orange-500'
   },
   {
     title: 'Cleanliness & Deal-breakers',
     description: 'Important for harmonious living',
-    icon: '🧹'
+    icon: Sparkles,
+    color: 'from-green-500 to-emerald-500'
   }
+]
+
+const ROOM_TYPES = [
+  { value: 'private', label: 'Private Room', emoji: '🚪' },
+  { value: 'shared', label: 'Shared Room', emoji: '👥' },
+  { value: 'any', label: 'Any', emoji: '🏠' }
 ]
 
 export default function PreferencesPage() {
   const [currentStep, setCurrentStep] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [initialLoading, setInitialLoading] = useState(true)
   const [message, setMessage] = useState('')
+  const [messageType, setMessageType] = useState<'success' | 'error'>('success')
   const [preferences, setPreferences] = useState<PreferenceFormData>(EMPTY_PREFERENCES)
   const [existingPreferences, setExistingPreferences] = useState(false)
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({})
 
-  // localStorage key for draft preferences
   const DRAFT_KEY = 'roomly_preferences_draft'
 
-  // Load draft from localStorage on mount
   useEffect(() => {
     const draft = localStorage.getItem(DRAFT_KEY)
     if (draft) {
@@ -75,22 +96,19 @@ export default function PreferencesPage() {
         console.error('Failed to parse draft preferences:', e)
       }
     }
+
+    loadPreferences()
   }, [])
 
-  // Save to localStorage whenever preferences change
   useEffect(() => {
     if (Object.values(preferences).some(v => v !== undefined && v !== null && v !== '')) {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(preferences))
     }
   }, [preferences])
 
-  // Load existing preferences on mount
-  useEffect(() => {
-    loadPreferences()
-  }, [])
-
   const loadPreferences = async () => {
     try {
+      setInitialLoading(true)
       const response = await api.get('/preferences')
       setPreferences(response.data)
       setExistingPreferences(true)
@@ -98,16 +116,21 @@ export default function PreferencesPage() {
       if (error.response?.status !== 404) {
         console.error('Failed to load preferences:', error)
       }
-      // 404 means no preferences yet, which is fine
+    } finally {
+      setInitialLoading(false)
     }
   }
 
+  const showMessage = (msg: string, type: 'success' | 'error') => {
+    setMessage(msg)
+    setMessageType(type)
+    setTimeout(() => setMessage(''), 5000)
+  }
+
   const handleNext = () => {
-    // Validate current step before proceeding
     const validation = validateStep(currentStep, preferences)
 
     if (!validation.success) {
-      // Convert errors object to string messages
       const errorMessages: Record<string, string> = {}
       for (const [field, errors] of Object.entries(validation.errors)) {
         if (Array.isArray(errors) && errors.length > 0) {
@@ -115,11 +138,10 @@ export default function PreferencesPage() {
         }
       }
       setValidationErrors(errorMessages)
-      setMessage('Please fix the errors before proceeding')
+      showMessage('Please fix the errors before proceeding', 'error')
       return
     }
 
-    // Clear validation errors and proceed
     setValidationErrors({})
     setMessage('')
 
@@ -135,6 +157,12 @@ export default function PreferencesPage() {
   }
 
   const handleSave = async () => {
+    const validation = validateStep(currentStep, preferences)
+    if (!validation.success) {
+      showMessage('Please fix the errors before saving', 'error')
+      return
+    }
+
     setLoading(true)
     setMessage('')
 
@@ -144,12 +172,11 @@ export default function PreferencesPage() {
       } else {
         await api.post('/preferences', preferences)
       }
-      setMessage('Preferences saved successfully!')
+      showMessage('Preferences saved successfully!', 'success')
       setExistingPreferences(true)
-      // Clear draft from localStorage after successful save
       localStorage.removeItem(DRAFT_KEY)
     } catch (error: any) {
-      setMessage(error.response?.data?.detail || 'Failed to save preferences')
+      showMessage(error.response?.data?.detail || 'Failed to save preferences', 'error')
     } finally {
       setLoading(false)
     }
@@ -157,7 +184,6 @@ export default function PreferencesPage() {
 
   const updateField = (field: keyof PreferenceFormData, value: any) => {
     setPreferences({ ...preferences, [field]: value })
-    // Clear validation error for this field when user changes it
     if (validationErrors[field]) {
       setValidationErrors(prev => {
         const newErrors = { ...prev }
@@ -167,223 +193,304 @@ export default function PreferencesPage() {
     }
   }
 
-  // Render step content
+  if (initialLoading) {
+    return (
+      <div className="min-h-screen">
+        <Navigation />
+        <LoadingState message="Loading your preferences..." />
+      </div>
+    )
+  }
+
   const renderStep = () => {
+    const CurrentIcon = STEPS[currentStep].icon
+
     switch (currentStep) {
       case 0:
         return (
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="preferred_city">Preferred City *</Label>
-              <Input
-                id="preferred_city"
-                value={preferences.preferred_city}
-                onChange={(e) => updateField('preferred_city', e.target.value)}
-                placeholder="e.g., Bangalore, Mumbai, Delhi"
-                className={validationErrors.preferred_city ? 'border-red-500' : ''}
-              />
-              {validationErrors.preferred_city && (
-                <p className="text-sm text-red-500 mt-1">{validationErrors.preferred_city}</p>
-              )}
-            </div>
-
-            <div>
-              <Label htmlFor="preferred_areas">Preferred Areas (comma-separated)</Label>
-              <Input
-                id="preferred_areas"
-                value={preferences.preferred_areas.join(', ')}
-                onChange={(e) => updateField('preferred_areas', e.target.value.split(',').map(a => a.trim()).filter(Boolean))}
-                placeholder="e.g., Koramangala, Indiranagar, HSR Layout"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-6">
+            <div className="space-y-4">
               <div>
-                <Label htmlFor="min_rent">Min Rent (₹/month)</Label>
+                <Label htmlFor="preferred_city" className="text-sm font-medium">
+                  Preferred City <span className="text-red-500">*</span>
+                </Label>
                 <Input
-                  id="min_rent"
-                  type="number"
-                  value={preferences.min_rent_budget || ''}
-                  onChange={(e) => updateField('min_rent_budget', parseInt(e.target.value) || 0)}
-                  placeholder="5000"
+                  id="preferred_city"
+                  value={preferences.preferred_city}
+                  onChange={(e) => updateField('preferred_city', e.target.value)}
+                  placeholder="e.g., Bangalore, Mumbai, Delhi"
+                  className={`h-11 ${validationErrors.preferred_city ? 'border-red-500' : ''}`}
+                />
+                {validationErrors.preferred_city && (
+                  <motion.p
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="text-sm text-red-500 mt-1 flex items-center gap-1"
+                  >
+                    <AlertCircle className="w-4 h-4" />
+                    {validationErrors.preferred_city}
+                  </motion.p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="preferred_areas">Preferred Areas (comma-separated)</Label>
+                <Input
+                  id="preferred_areas"
+                  value={preferences.preferred_areas.join(', ')}
+                  onChange={(e) => updateField('preferred_areas', e.target.value.split(',').map(a => a.trim()).filter(Boolean))}
+                  placeholder="e.g., Koramangala, Indiranagar, HSR Layout"
+                  className="h-11"
                 />
               </div>
-              <div>
-                <Label htmlFor="max_rent">Max Rent (₹/month)</Label>
-                <Input
-                  id="max_rent"
-                  type="number"
-                  value={preferences.max_rent_budget || ''}
-                  onChange={(e) => updateField('max_rent_budget', parseInt(e.target.value) || 0)}
-                  placeholder="25000"
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="min_rent">Min Budget (₹/month)</Label>
+                  <Input
+                    id="min_rent"
+                    type="number"
+                    value={preferences.min_rent_budget || ''}
+                    onChange={(e) => updateField('min_rent_budget', parseInt(e.target.value) || 0)}
+                    placeholder="5000"
+                    className="h-11"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="max_rent">Max Budget (₹/month)</Label>
+                  <Input
+                    id="max_rent"
+                    type="number"
+                    value={preferences.max_rent_budget || ''}
+                    onChange={(e) => updateField('max_rent_budget', parseInt(e.target.value) || 0)}
+                    placeholder="25000"
+                    className="h-11"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="bg-blue-50 p-3 rounded text-sm">
-              <strong>💡 Why we ask this:</strong> Location and budget compatibility are the foundation for successful roommate matching.
+            <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 p-4 rounded-xl">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center text-white flex-shrink-0">
+                  <MapPin className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-semibold text-sm">💡 Why we ask this</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    Location and budget compatibility are the foundation for successful roommate matching.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         )
 
       case 1:
         return (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div>
-              <Label>Room Type *</Label>
-              <div className="grid grid-cols-3 gap-3 mt-2">
-                {['private', 'shared', 'any'].map((type) => (
-                  <button
-                    key={type}
+              <Label className="text-sm font-medium mb-3 block">
+                Room Type <span className="text-red-500">*</span>
+              </Label>
+              <div className="grid grid-cols-3 gap-3">
+                {ROOM_TYPES.map((type) => (
+                  <motion.button
+                    key={type.value}
                     type="button"
-                    onClick={() => updateField('room_type', type)}
-                    className={`p-3 border rounded ${
-                      preferences.room_type === type
-                        ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-300'
+                    onClick={() => updateField('room_type', type.value)}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className={`p-4 rounded-xl border-2 text-center transition-all ${
+                      preferences.room_type === type.value
+                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/20 shadow-lg'
+                        : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                     }`}
                   >
-                    {type.charAt(0).toUpperCase() + type.slice(1)}
-                  </button>
+                    <div className="text-3xl mb-2">{type.emoji}</div>
+                    <div className="text-sm font-medium">{type.label}</div>
+                  </motion.button>
                 ))}
               </div>
             </div>
 
-            <div className="bg-blue-50 p-3 rounded text-sm">
-              <strong>💡 Why we ask this:</strong> Room type affects privacy expectations and cost sharing arrangements.
+            <div className="bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800 p-4 rounded-xl">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-purple-500 flex items-center justify-center text-white flex-shrink-0">
+                  <Home className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-semibold text-sm">💡 Why we ask this</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    Room type affects privacy expectations and cost sharing arrangements.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         )
 
       case 2:
         return (
-          <div className="space-y-4">
-            <div>
-              <Label>Smoking Preference *</Label>
-              <select
-                value={preferences.smoking_preference}
-                onChange={(e) => updateField('smoking_preference', e.target.value)}
-                className="w-full p-2 border rounded"
-              >
-                <option value="non_smoker">Non-smoker</option>
-                <option value="smoker">Smoker</option>
-                <option value="occasional">Occasional smoker</option>
-                <option value="no_preference">No preference</option>
-              </select>
-            </div>
+          <div className="space-y-5">
+            {[
+              { field: 'smoking_preference', label: 'Smoking Preference', options: [
+                { value: 'non_smoker', label: 'Non-smoker', emoji: '🚭' },
+                { value: 'smoker', label: 'Smoker', emoji: '🚬' },
+                { value: 'occasional', label: 'Occasional smoker', emoji: '🌬️' },
+                { value: 'no_preference', label: 'No preference', emoji: '🤷' }
+              ]},
+              { field: 'drinking_preference', label: 'Drinking Preference', options: [
+                { value: 'non_drinker', label: 'Non-drinker', emoji: '🚫🍺' },
+                { value: 'social_drinker', label: 'Social drinker', emoji: '🍻' },
+                { value: 'regular_drinker', label: 'Regular drinker', emoji: '🥂' },
+                { value: 'no_preference', label: 'No preference', emoji: '🤷' }
+              ]},
+              { field: 'dietary_preference', label: 'Dietary Preference', options: [
+                { value: 'any', label: 'Any', emoji: '🍽️' },
+                { value: 'vegetarian', label: 'Vegetarian', emoji: '🥗' },
+                { value: 'vegan', label: 'Vegan', emoji: '🌱' },
+                { value: 'non_vegetarian', label: 'Non-vegetarian', emoji: '🍗' },
+                { value: 'eggetarian', label: 'Eggetarian', emoji: '🥚' }
+              ]},
+              { field: 'sleep_schedule', label: 'Sleep Schedule', options: [
+                { value: 'early_bird', label: 'Early bird (bed by 10 PM)', emoji: '🌅' },
+                { value: 'night_owl', label: 'Night owl (sleep after 12 AM)', emoji: '🦉' },
+                { value: 'flexible', label: 'Flexible', emoji: '🔄' }
+              ]}
+            ].map(({ field, label, options }) => (
+              <div key={field} className="space-y-2">
+                <Label className="text-sm font-medium">
+                  {label} <span className="text-red-500">*</span>
+                </Label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {options.map((option) => (
+                    <motion.button
+                      key={option.value}
+                      type="button"
+                      onClick={() => updateField(field as keyof PreferenceFormData, option.value)}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className={`p-3 rounded-xl border-2 text-center transition-all ${
+                        preferences[field as keyof PreferenceFormData] === option.value
+                          ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/20 shadow-lg'
+                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300'
+                      }`}
+                    >
+                      <div className="text-2xl mb-1">{option.emoji}</div>
+                      <div className="text-xs font-medium">{option.label}</div>
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            ))}
 
-            <div>
-              <Label>Drinking Preference *</Label>
-              <select
-                value={preferences.drinking_preference}
-                onChange={(e) => updateField('drinking_preference', e.target.value)}
-                className="w-full p-2 border rounded"
-              >
-                <option value="non_drinker">Non-drinker</option>
-                <option value="social_drinker">Social drinker</option>
-                <option value="regular_drinker">Regular drinker</option>
-                <option value="no_preference">No preference</option>
-              </select>
-            </div>
-
-            <div>
-              <Label>Dietary Preference *</Label>
-              <select
-                value={preferences.dietary_preference}
-                onChange={(e) => updateField('dietary_preference', e.target.value)}
-                className="w-full p-2 border rounded"
-              >
-                <option value="any">Any</option>
-                <option value="vegetarian">Vegetarian</option>
-                <option value="vegan">Vegan</option>
-                <option value="non_vegetarian">Non-vegetarian</option>
-                <option value="eggetarian">Eggetarian</option>
-              </select>
-            </div>
-
-            <div>
-              <Label>Sleep Schedule *</Label>
-              <select
-                value={preferences.sleep_schedule}
-                onChange={(e) => updateField('sleep_schedule', e.target.value)}
-                className="w-full p-2 border rounded"
-              >
-                <option value="early_bird">Early bird (bed by 10 PM)</option>
-                <option value="night_owl">Night owl (sleep after 12 AM)</option>
-                <option value="flexible">Flexible</option>
-              </select>
-            </div>
-
-            <div className="bg-blue-50 p-3 rounded text-sm">
-              <strong>💡 Why we ask this:</strong> Different sleep schedules can work if both are respectful! This helps avoid conflicts.
+            <div className="bg-indigo-50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800 p-4 rounded-xl">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center text-white flex-shrink-0">
+                  <Moon className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-semibold text-sm">💡 Why we ask this</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    Different sleep schedules can work if both are respectful! This helps avoid conflicts.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         )
 
       case 3:
         return (
-          <div className="space-y-4">
-            <div>
-              <Label>Guest Policy *</Label>
-              <select
-                value={preferences.guest_policy}
-                onChange={(e) => updateField('guest_policy', e.target.value)}
-                className="w-full p-2 border rounded"
-              >
-                <option value="never">Never</option>
-                <option value="rarely">Rarely</option>
-                <option value="occasionally">Occasionally</option>
-                <option value="frequently">Frequently</option>
-                <option value="no_preference">No preference</option>
-              </select>
-            </div>
+          <div className="space-y-5">
+            {[
+              { field: 'guest_policy', label: 'Guest Policy', options: [
+                { value: 'never', label: 'Never', emoji: '🚫' },
+                { value: 'rarely', label: 'Rarely', emoji: '🔕' },
+                { value: 'occasionally', label: 'Occasionally', emoji: '👥' },
+                { value: 'frequently', label: 'Frequently', emoji: '🎉' },
+                { value: 'no_preference', label: 'No preference', emoji: '🤷' }
+              ]},
+              { field: 'work_pattern', label: 'Work Pattern', options: [
+                { value: 'wfh', label: 'Work from home', emoji: '💻' },
+                { value: 'office', label: 'Office (9-6)', emoji: '🏢' },
+                { value: 'student', label: 'Student', emoji: '📚' },
+                { value: 'freelance', label: 'Freelance', emoji: '✍️' },
+                { value: 'other', label: 'Other', emoji: '🔧' }
+              ]}
+            ].map(({ field, label, options }) => (
+              <div key={field} className="space-y-2">
+                <Label className="text-sm font-medium">
+                  {label} <span className="text-red-500">*</span>
+                </Label>
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {options.map((option) => (
+                    <motion.button
+                      key={option.value}
+                      type="button"
+                      onClick={() => updateField(field as keyof PreferenceFormData, option.value)}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className={`p-3 rounded-xl border-2 text-center transition-all ${
+                        preferences[field as keyof PreferenceFormData] === option.value
+                          ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/20 shadow-lg'
+                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300'
+                      }`}
+                    >
+                      <div className="text-2xl mb-1">{option.emoji}</div>
+                      <div className="text-xs font-medium">{option.label}</div>
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            ))}
 
-            <div>
-              <Label>Work Pattern *</Label>
-              <select
-                value={preferences.work_pattern}
-                onChange={(e) => updateField('work_pattern', e.target.value)}
-                className="w-full p-2 border rounded"
-              >
-                <option value="wfh">Work from home (mostly)</option>
-                <option value="office">Office (9-6)</option>
-                <option value="student">Student (variable schedule)</option>
-                <option value="freelance">Freelance</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-
-            <div className="bg-blue-50 p-3 rounded text-sm">
-              <strong>💡 Why we ask this:</strong> WFH affects home usage during work hours. Guest policy respects privacy expectations.
+            <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-4 rounded-xl">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center text-white flex-shrink-0">
+                  <Coffee className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-semibold text-sm">💡 Why we ask this</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    WFH affects home usage during work hours. Guest policy respects privacy expectations.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         )
 
       case 4:
         return (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div>
-              <Label>Cleanliness Level *</Label>
-              <div className="flex items-center gap-3 mt-2">
-                <span className="text-sm">Relaxed</span>
+              <Label className="text-sm font-medium mb-4 block">
+                Cleanliness Level <span className="text-red-500">*</span>
+              </Label>
+              <div className="flex items-center gap-4">
+                <span className="text-sm text-gray-600 dark:text-gray-400">Relaxed</span>
                 {[1, 2, 3, 4, 5].map((level) => (
-                  <button
+                  <motion.button
                     key={level}
                     type="button"
                     onClick={() => updateField('cleanliness_level', level)}
-                    className={`w-10 h-10 rounded-full ${
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                    className={`w-12 h-12 rounded-full font-bold transition-all ${
                       preferences.cleanliness_level === level
-                        ? 'bg-blue-500 text-white'
-                        : 'bg-gray-200'
+                        ? 'bg-gradient-to-br from-green-500 to-emerald-500 text-white shadow-lg'
+                        : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400'
                     }`}
                   >
                     {level}
-                  </button>
+                  </motion.button>
                 ))}
-                <span className="text-sm">Particular</span>
+                <span className="text-sm text-gray-600 dark:text-gray-400">Particular</span>
               </div>
-              <p className="text-sm text-gray-500 mt-2">
-                Current: {preferences.cleanliness_level} - {
+              <p className="text-sm text-gray-600 dark:text-gray-400 mt-3 text-center">
+                Current: <span className="font-semibold">{preferences.cleanliness_level}</span> - {
                   preferences.cleanliness_level === 1 ? 'Very relaxed' :
                   preferences.cleanliness_level === 2 ? 'Somewhat relaxed' :
                   preferences.cleanliness_level === 3 ? 'Moderate' :
@@ -394,18 +501,31 @@ export default function PreferencesPage() {
             </div>
 
             <div>
-              <Label htmlFor="notes">Additional Notes (Optional)</Label>
-              <textarea
+              <Label htmlFor="notes" className="text-sm font-medium">
+                Additional Notes (Optional)
+              </Label>
+              <Textarea
                 id="notes"
                 value={preferences.additional_notes}
                 onChange={(e) => updateField('additional_notes', e.target.value)}
                 placeholder="Any deal-breakers, specific requirements, or things that are important to you..."
-                className="w-full p-2 border rounded min-h-[100px]"
+                rows={4}
+                className="resize-none mt-2"
               />
             </div>
 
-            <div className="bg-blue-50 p-3 rounded text-sm">
-              <strong>💡 Why we ask this:</strong> Cleanliness is the #1 source of roommate conflicts. Be honest about your expectations!
+            <div className="bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 p-4 rounded-xl">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-green-500 flex items-center justify-center text-white flex-shrink-0">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-semibold text-sm">💡 Why we ask this</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    Cleanliness is the #1 source of roommate conflicts. Be honest about your expectations!
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         )
@@ -416,73 +536,209 @@ export default function PreferencesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white py-8">
-      <div className="container mx-auto px-4 max-w-2xl">
-        <h1 className="text-3xl font-bold mb-2">Your Preferences</h1>
-        <p className="text-gray-600 mb-6">Help us find compatible roommates by sharing your lifestyle preferences</p>
+    <div className="min-h-screen bg-gradient-to-b from-purple-50 via-white to-blue-50 dark:from-gray-950 dark:via-gray-900 dark:to-blue-950/20">
+      <Navigation />
+
+      {/* Animated Background */}
+      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <motion.div
+          className="absolute top-1/3 -right-40 w-96 h-96 bg-purple-500/10 dark:bg-purple-500/5 rounded-full blur-3xl"
+          animate={{
+            scale: [1, 1.2, 1],
+            opacity: [0.3, 0.5, 0.3],
+          }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="absolute bottom-1/3 -left-40 w-96 h-96 bg-blue-500/10 dark:bg-blue-500/5 rounded-full blur-3xl"
+          animate={{
+            scale: [1, 1.15, 1],
+            opacity: [0.3, 0.45, 0.3],
+          }}
+          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
+        />
+      </div>
+
+      <main className="container mx-auto px-4 py-8 relative z-10 max-w-3xl">
+        {/* Header */}
+        <motion.div
+          className="mb-8"
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
+        >
+          <motion.div variants={slideUp} className="flex items-center gap-4 mb-4">
+            <Link href="/dashboard">
+              <Button variant="ghost" size="icon" className="rounded-full">
+                <ChevronLeft className="w-5 h-5" />
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-4xl md:text-5xl font-bold">
+                Your <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-600 via-blue-600 to-cyan-600 dark:from-purple-400 dark:via-blue-400 dark:to-cyan-400">Preferences</span>
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400 mt-1">
+                Help us find compatible roommates by sharing your lifestyle preferences
+              </p>
+            </div>
+          </motion.div>
+        </motion.div>
 
         {/* Progress Steps */}
-        <div className="flex items-center justify-between mb-6">
-          {STEPS.map((step, index) => (
-            <div key={index} className="flex items-center">
-              <div className={`flex items-center justify-center w-10 h-10 rounded-full ${
-                index <= currentStep ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-500'
-              }`}>
-                {index < currentStep ? '✓' : step.icon}
-              </div>
-              {index < STEPS.length - 1 && (
-                <div className={`w-full h-1 mx-2 ${
-                  index < currentStep ? 'bg-blue-500' : 'bg-gray-200'
-                }`} style={{ minWidth: '60px' }}></div>
-              )}
-            </div>
-          ))}
-        </div>
+        <motion.div
+          className="mb-8"
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <div className="flex items-center justify-between">
+            {STEPS.map((step, index) => {
+              const StepIcon = step.icon
+              const isCompleted = index < currentStep
+              const isCurrent = index === currentStep
+              const isUpcoming = index > currentStep
+
+              return (
+                <div key={index} className="flex items-center flex-1">
+                  <div className="flex flex-col items-center">
+                    <motion.div
+                      className={`w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all ${
+                        isCompleted
+                          ? 'bg-gradient-to-br from-green-500 to-emerald-500 border-transparent text-white'
+                          : isCurrent
+                          ? `bg-gradient-to-br ${step.color} border-transparent text-white shadow-lg`
+                          : 'bg-gray-100 dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-500'
+                      }`}
+                      whileHover={{ scale: 1.1 }}
+                    >
+                      {isCompleted ? (
+                        <CheckCircle className="w-6 h-6" />
+                      ) : (
+                        <StepIcon className="w-6 h-6" />
+                      )}
+                    </motion.div>
+                    <p className={`text-xs mt-2 hidden sm:block ${
+                      isCurrent ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-500'
+                    }`}>
+                      {step.title}
+                    </p>
+                  </div>
+                  {index < STEPS.length - 1 && (
+                    <div className={`flex-1 h-1 mx-2 rounded-full ${
+                      isCompleted ? 'bg-gradient-to-r from-green-500 to-emerald-500' : 'bg-gray-200 dark:bg-gray-700'
+                    }`} />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </motion.div>
+
+        {/* Message */}
+        {message && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`mb-6 p-4 rounded-xl border flex items-center gap-3 ${
+              messageType === 'success'
+                ? 'bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800'
+                : 'bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800'
+            }`}
+          >
+            {messageType === 'success' ? (
+              <CheckCircle className="w-5 h-5 flex-shrink-0" />
+            ) : (
+              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+            )}
+            {message}
+          </motion.div>
+        )}
 
         {/* Step Title */}
-        <div className="mb-4">
-          <h2 className="text-2xl font-semibold">{STEPS[currentStep].title}</h2>
-          <p className="text-gray-600">{STEPS[currentStep].description}</p>
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentStep}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.3 }}
+            className="mb-6 text-center"
+          >
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+              {STEPS[currentStep].title}
+            </h2>
+            <p className="text-gray-600 dark:text-gray-400">
+              {STEPS[currentStep].description}
+            </p>
+          </motion.div>
+        </AnimatePresence>
 
         {/* Form Card */}
-        <Card>
-          <CardContent className="pt-6">
-            {renderStep()}
-          </CardContent>
-        </Card>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentStep}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.3 }}
+          >
+            <Card className="border-0 shadow-xl bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl">
+              <CardContent className="p-6">
+                {renderStep()}
+              </CardContent>
+            </Card>
+          </motion.div>
+        </AnimatePresence>
 
         {/* Navigation Buttons */}
-        <div className="flex justify-between mt-6">
+        <motion.div
+          className="flex justify-between items-center mt-8"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3 }}
+        >
           <Button
             variant="outline"
             onClick={handlePrevious}
             disabled={currentStep === 0}
+            className="h-12 px-6"
           >
+            <ChevronLeft className="w-4 h-4 mr-2" />
             Previous
           </Button>
 
-          <div className="flex gap-3">
-            {currentStep === STEPS.length - 1 ? (
-              <Button onClick={handleSave} disabled={loading}>
-                {loading ? 'Saving...' : existingPreferences ? 'Update Preferences' : 'Save Preferences'}
-              </Button>
-            ) : (
-              <Button onClick={handleNext}>
-                Next
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {message && (
-          <div className={`mt-4 p-3 rounded text-center ${
-            message.includes('success') ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-          }`}>
-            {message}
-          </div>
-        )}
-      </div>
+          {currentStep === STEPS.length - 1 ? (
+            <Button
+              onClick={handleSave}
+              disabled={loading}
+              className="h-12 px-8 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 shadow-lg"
+            >
+              {loading ? (
+                <span className="flex items-center gap-2">
+                  <motion.div
+                    className="w-4 h-4 border-2 border-white border-t-transparent rounded-full"
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                  />
+                  Saving...
+                </span>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 mr-2" />
+                  Save Preferences
+                </>
+              )}
+            </Button>
+          ) : (
+            <Button
+              onClick={handleNext}
+              className="h-12 px-8 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg"
+            >
+              Next
+              <ChevronRight className="w-4 h-4 ml-2" />
+            </Button>
+          )}
+        </motion.div>
+      </main>
     </div>
   )
 }
