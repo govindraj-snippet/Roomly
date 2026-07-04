@@ -29,6 +29,8 @@ import {
   MessageCircle, ShieldCheck, Zap, TrendingUp
 } from 'lucide-react'
 
+const MotionButton = motion.create(Button)
+
 export default function HomePage() {
   const { isDark, toggleTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
@@ -96,9 +98,9 @@ export default function HomePage() {
               </Button>
             </Link>
             <Link href="/register">
-              <Button className="font-medium text-base h-11 px-8 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg shadow-blue-500/25" {...buttonPress}>
+              <MotionButton className="font-medium text-base h-11 px-8 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg shadow-blue-500/25" {...buttonPress}>
                 Get Started
-              </Button>
+              </MotionButton>
             </Link>
           </div>
         </div>
@@ -162,7 +164,7 @@ export default function HomePage() {
                   className="flex flex-col sm:flex-row gap-4"
                 >
                   <Link href="/register">
-                    <Button
+                    <MotionButton
                       size="lg"
                       className="text-lg px-8 h-14 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-xl shadow-blue-500/25 relative overflow-hidden group"
                       {...buttonPress}
@@ -178,10 +180,10 @@ export default function HomePage() {
                       <motion.div
                         className="absolute inset-0 bg-gradient-to-r from-purple-600 to-pink-600 opacity-0 group-hover:opacity-100 transition-opacity"
                       />
-                    </Button>
+                    </MotionButton>
                   </Link>
                   <Link href="/discover">
-                    <Button
+                    <MotionButton
                       size="lg"
                       variant="outline"
                       className="text-lg px-8 h-14 border-2 hover:bg-gray-50 dark:hover:bg-gray-900"
@@ -189,7 +191,7 @@ export default function HomePage() {
                     >
                       <Play className="w-5 h-5 mr-2" />
                       Watch Demo
-                    </Button>
+                    </MotionButton>
                   </Link>
                 </motion.div>
 
@@ -582,24 +584,24 @@ export default function HomePage() {
               </motion.p>
               <motion.div variants={slideUp} className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Link href="/register">
-                  <Button
+                  <MotionButton
                     size="lg"
                     className="text-lg px-10 h-14 bg-white text-blue-600 hover:bg-gray-100 shadow-2xl"
                     {...buttonPress}
                   >
                     Start Free Trial
                     <ArrowRight className="w-5 h-5 ml-2" />
-                  </Button>
+                  </MotionButton>
                 </Link>
                 <Link href="/discover">
-                  <Button
+                  <MotionButton
                     size="lg"
                     variant="outline"
                     className="text-lg px-10 h-14 border-2 border-white text-white hover:bg-white/10"
                     {...buttonPress}
                   >
                     Browse Matches
-                  </Button>
+                  </MotionButton>
                 </Link>
               </motion.div>
               <motion.p

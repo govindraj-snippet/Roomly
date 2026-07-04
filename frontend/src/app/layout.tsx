@@ -7,6 +7,7 @@ import { ThemeProvider } from '@/components/ThemeProvider'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
   title: 'Roomly - Find Your Perfect Roommate | Smart Roommate Matching',
   description: 'Find compatible roommates based on lifestyle preferences, budget, and location. Smart matching algorithm for hassle-free roommate search.',
   keywords: ['roommate', 'flatmate', 'shared living', 'roommate finder', 'roommate search', 'accommodation'],
