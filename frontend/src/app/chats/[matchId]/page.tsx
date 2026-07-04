@@ -68,7 +68,7 @@ export default function ChatDetailPage() {
 
       // Extract other user info from messages
       if (response.messages.length > 0) {
-        const otherUserId = response.messages.find(m => !m.is_mine)?.sender_id
+        const otherUserId = response.messages.find((m: Message) => !m.is_mine)?.sender_id
         if (otherUserId) {
           // In a real app, you'd fetch user details. For now, use what we have
           const firstMsg = response.messages[0]

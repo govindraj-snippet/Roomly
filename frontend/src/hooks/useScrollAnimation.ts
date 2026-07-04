@@ -105,12 +105,19 @@ export function useStaggerScrollAnimation(
  */
 export function useParallax(speed = 0.5) {
   const [ref, inView] = useInView({ threshold: 0 })
+  const [element, setElement] = useState<Element | null>(null)
   const [offset, setOffset] = useState(0)
+
+  // Store the element when ref changes
+  const refCallback = (node: Element | null) => {
+    ref(node)
+    setElement(node)
+  }
 
   useEffect(() => {
     const handleScroll = () => {
-      if (ref.current) {
-        const rect = (ref.current as Element).getBoundingClientRect()
+      if (element) {
+        const rect = element.getBoundingClientRect()
         const scrolled = window.scrollY
         const rate = scrolled * speed
         setOffset(rate)
@@ -119,9 +126,9 @@ export function useParallax(speed = 0.5) {
 
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [ref, speed])
+  }, [element, speed])
 
-  return { ref, inView, offset }
+  return { ref: refCallback, inView, offset }
 }
 
 /**

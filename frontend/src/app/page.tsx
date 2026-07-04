@@ -13,12 +13,9 @@ import {
   fadeIn,
   slideUp,
   slideInLeft,
-  slideInRight,
   scaleIn,
   staggerContainer,
-  buttonPress,
-  floating,
-  pulse
+  buttonPress
 } from '@/lib/animations'
 import { useTheme } from '@/hooks/useTheme'
 import {
@@ -36,12 +33,12 @@ export default function HomePage() {
       <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
         <motion.div
           className="absolute -top-40 -right-40 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl"
-          animate={floating}
+          animate={{ y: [0, -10, 0] }}
           transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
         />
         <motion.div
           className="absolute -bottom-40 -left-40 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl"
-          animate={floating}
+          animate={{ y: [0, -10, 0] }}
           transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
         />
       </div>
@@ -250,7 +247,8 @@ export default function HomePage() {
                     {/* Floating Stats */}
                     <motion.div
                       className="absolute -right-4 top-20 bg-white dark:bg-gray-900 rounded-2xl p-4 shadow-xl border border-gray-100 dark:border-gray-800"
-                      animate={floating}
+                      animate={{ y: [0, -10, 0] }}
+                      transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
@@ -541,11 +539,12 @@ export default function HomePage() {
           {/* Animated Shapes */}
           <motion.div
             className="absolute top-10 left-10 w-20 h-20 bg-white/10 rounded-full"
-            animate={floating}
+            animate={{ y: [0, -10, 0] }}
+            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
           />
           <motion.div
             className="absolute bottom-10 right-10 w-32 h-32 bg-white/10 rounded-full"
-            animate={floating}
+            animate={{ y: [0, -10, 0] }}
             transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
           />
 

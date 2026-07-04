@@ -20,6 +20,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Framework**: App Router (not Pages Router)
 - **Styling**: Tailwind CSS + shadcn/ui components in `src/components/ui/`
 - **State**: TanStack Query (`@tanstack/react-query`) for server state, Zustand for client state
+- **Key Routes**: `/`, `/login`, `/register`, `/dashboard`, `/discover`, `/connections`, `/chats`, `/search`, `/profile`, `/preferences`, `/settings/blocks`, `/settings/reports`
 - **API client**: Axios instance in `src/lib/api.ts` with interceptors for token refresh
 - **Auth utilities**: `src/lib/auth.ts` manages JWT tokens in localStorage
 
@@ -88,7 +89,9 @@ start.bat
 
 ### Supported Databases
 - **PostgreSQL** (production): `postgresql+asyncpg://...`
-- **SQLite** (development/testing): `sqlite+aiosqlite:///...`
+- **SQLite** (development/testing): `sqlite+aiosqlite:///...` — **Default on Windows** (asyncpg requires C++ build tools)
+
+**Important**: On Windows local development, SQLite is used by default. Tables are created automatically on startup when using SQLite (see `main.py` lifespan handler).
 
 ### Schema Organization
 - Tables: users, preferences, discovery_actions, matches, messages, notifications, reports, blocks
@@ -133,11 +136,14 @@ The app uses a non-dating-app discovery mechanic:
 ### Backend (.env)
 Copy from `backend/.env.example`:
 ```
-DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/roomly
+DATABASE_URL=sqlite+aiosqlite:///./roomly.db  # Windows default
+# DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/roomly  # Production
 SECRET_KEY=your-secret-key
-REDIS_URL=redis://localhost:6379/0
+REDIS_URL=redis://localhost:6379/0  # Optional - used for caching
 FRONTEND_URL=http://localhost:3000
 ```
+
+**Note**: Redis is optional for local development. The app will run without it but caching features will be disabled.
 
 ### Frontend (.env.local)
 Copy from `frontend/.env.local.example`:
