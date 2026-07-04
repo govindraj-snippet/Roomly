@@ -1,0 +1,2 @@
+# Ensure shell scripts always use LF (Linux) line endings (prevents execution failure inside containers on Windows)
+*.sh text eol=lf
