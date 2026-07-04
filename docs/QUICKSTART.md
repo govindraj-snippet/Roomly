@@ -1,18 +1,53 @@
 # 🚀 Roomly Quick Start Guide
-## Get up and running in 30 minutes
+## Get up and running in minutes
 
 ---
 
-## Prerequisites
+## 🐳 Option 1: Hybrid Setup (Recommended Dev Setup)
 
-- **Python 3.11+** installed
-- **Node.js 20+** and npm installed
-- **Git** installed
-- A code editor (VS Code recommended)
+The recommended way to run Roomly for active development is to run the database, cache, and FastAPI backend inside Docker Compose, while running the Next.js frontend locally on your host. This ensures that frontend code updates hot-reload instantly.
+
+### Prerequisites
+* [Docker](https://docs.docker.com/get-docker/) + [Docker Compose](https://docs.docker.com/compose/install/) installed.
+* [Node.js 20+](https://nodejs.org/) and npm installed on your host.
+
+### Setup & Run
+
+1. **Start the backend stack (PostgreSQL, Redis, FastAPI)**:
+   ```bash
+   docker compose up --build -d
+   ```
+   * *This will spin up database/redis, run database migrations, and start the API server on port 8000.*
+
+2. **Start the frontend application locally**:
+   ```bash
+   cd frontend
+   npm install
+   cp .env.local.example .env.local  # If not done already
+   npm run dev
+   ```
+
+Access the services at:
+* **Frontend App**: [http://localhost:3000](http://localhost:3000) (Hot-reloads instantly on code changes)
+* **FastAPI Backend (Swagger)**: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+> [!NOTE]
+> The backend container automatically waits for PostgreSQL to be ready and runs migrations (`alembic upgrade head`) on startup.
 
 ---
 
-## Step 1: Clone & Setup
+## 🛠️ Option 2: Local Manual Setup
+
+### Prerequisites
+
+* **Python 3.11+** installed
+* **Node.js 20+** and npm installed
+* **Git** installed
+* A code editor (VS Code recommended)
+
+---
+
+## Step 1: Clone & Setup (Manual)
 
 ```bash
 # Clone the repository

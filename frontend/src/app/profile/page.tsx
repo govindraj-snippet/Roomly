@@ -78,7 +78,7 @@ export default function ProfilePage() {
     setMessage('')
 
     try {
-      await api.put('/users/me', {
+      await api.put('/api/users/me', {
         name: formData.name,
         phone: formData.phone || null,
         bio: formData.bio || null,
@@ -114,7 +114,7 @@ export default function ProfilePage() {
       const formDataUpload = new FormData()
       formDataUpload.append('file', file)
 
-      const response = await api.post('/users/avatar', formDataUpload, {
+      const response = await api.post('/api/users/avatar', formDataUpload, {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
 

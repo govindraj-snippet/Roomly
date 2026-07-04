@@ -74,6 +74,14 @@ const ROOM_TYPES = [
   { value: 'any', label: 'Any', emoji: '🏠' }
 ]
 
+const getPreferredAreasArray = (val: any): string[] => {
+  if (Array.isArray(val)) return val
+  if (typeof val === 'string') {
+    return val.split(',').map(a => a.trim()).filter(Boolean)
+  }
+  return []
+}
+
 export default function PreferencesPage() {
   const [currentStep, setCurrentStep] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -91,6 +99,9 @@ export default function PreferencesPage() {
     if (draft) {
       try {
         const draftData = JSON.parse(draft)
+        if (draftData) {
+          draftData.preferred_areas = getPreferredAreasArray(draftData.preferred_areas)
+        }
         setPreferences(draftData)
       } catch (e) {
         console.error('Failed to parse draft preferences:', e)
@@ -109,8 +120,12 @@ export default function PreferencesPage() {
   const loadPreferences = async () => {
     try {
       setInitialLoading(true)
-      const response = await api.get('/preferences')
-      setPreferences(response.data)
+      const response = await api.get('/api/preferences')
+      const data = response.data
+      if (data) {
+        data.preferred_areas = getPreferredAreasArray(data.preferred_areas)
+      }
+      setPreferences(data)
       setExistingPreferences(true)
     } catch (error: any) {
       if (error.response?.status !== 404) {
@@ -168,9 +183,9 @@ export default function PreferencesPage() {
 
     try {
       if (existingPreferences) {
-        await api.put('/preferences', preferences)
+        await api.put('/api/preferences', preferences)
       } else {
-        await api.post('/preferences', preferences)
+        await api.post('/api/preferences', preferences)
       }
       showMessage('Preferences saved successfully!', 'success')
       setExistingPreferences(true)
@@ -237,7 +252,7 @@ export default function PreferencesPage() {
                 <Label htmlFor="preferred_areas">Preferred Areas (comma-separated)</Label>
                 <Input
                   id="preferred_areas"
-                  value={preferences.preferred_areas.join(', ')}
+                  value={getPreferredAreasArray(preferences.preferred_areas).join(', ')}
                   onChange={(e) => updateField('preferred_areas', e.target.value.split(',').map(a => a.trim()).filter(Boolean))}
                   placeholder="e.g., Koramangala, Indiranagar, HSR Layout"
                   className="h-11"

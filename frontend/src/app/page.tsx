@@ -1,5 +1,7 @@
 'use client'
 
+import { useState, useEffect } from 'react'
+
 /**
  * Stunning Landing Page - High Conversion Design
  * Created to drive user engagement and desire
@@ -29,6 +31,11 @@ import {
 
 export default function HomePage() {
   const { isDark, toggleTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-950 overflow-hidden">
@@ -76,7 +83,11 @@ export default function HomePage() {
               whileTap={{ scale: 0.95 }}
               whileHover={{ scale: 1.05, rotate: isDark ? 180 : 0 }}
             >
-              {isDark ? <Sun className="w-5 h-5 text-yellow-500" /> : <Moon className="w-5 h-5 text-blue-600" />}
+              {mounted ? (
+                isDark ? <Sun className="w-5 h-5 text-yellow-500" /> : <Moon className="w-5 h-5 text-blue-600" />
+              ) : (
+                <div className="w-5 h-5" />
+              )}
             </motion.button>
 
             <Link href="/login">

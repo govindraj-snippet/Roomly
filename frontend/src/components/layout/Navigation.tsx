@@ -16,11 +16,13 @@ import { NotificationBell } from '@/components/NotificationBell'
 export function Navigation() {
   const [isAuth, setIsAuth] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const { isDark, toggleTheme } = useTheme()
   const router = useRouter()
 
   useEffect(() => {
     setIsAuth(isAuthenticated())
+    setMounted(true)
   }, [])
 
   const handleLogout = () => {
@@ -89,10 +91,10 @@ export function Navigation() {
               whileTap={{ scale: 0.95 }}
               whileHover={{ scale: 1.05, rotate: isDark ? 180 : 0 }}
             >
-              {isDark ? (
-                <Sun className="w-5 h-5 text-yellow-500" />
+              {mounted ? (
+                isDark ? <Sun className="w-5 h-5 text-yellow-500" /> : <Moon className="w-5 h-5 text-blue-600" />
               ) : (
-                <Moon className="w-5 h-5 text-blue-600" />
+                <div className="w-5 h-5" />
               )}
             </motion.button>
 
@@ -194,10 +196,10 @@ export function Navigation() {
                   className="p-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-300"
                   whileTap={{ scale: 0.95 }}
                 >
-                  {isDark ? (
-                    <Sun className="w-5 h-5 text-yellow-500" />
+                  {mounted ? (
+                    isDark ? <Sun className="w-5 h-5 text-yellow-500" /> : <Moon className="w-5 h-5 text-blue-600" />
                   ) : (
-                    <Moon className="w-5 h-5 text-blue-600" />
+                    <div className="w-5 h-5" />
                   )}
                 </motion.button>
                 <span className="text-sm text-gray-600 dark:text-gray-400">Toggle Theme</span>

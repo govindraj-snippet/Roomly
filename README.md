@@ -36,17 +36,53 @@ This is **NOT** a dating app. Roomly focuses on practical roommate compatibility
 
 ## 🚀 Quick Start
 
+The recommended development setup is to run the **Backend stack (FastAPI, PostgreSQL, Redis) via Docker Compose** and the **Frontend application locally** on your host for rapid, hot-reloading development.
+
+### Option A: Hybrid Setup (Recommended)
+
+This gives you a full database and cache environment inside Docker, but lets you edit frontend code with sub-second hot-reloads.
+
+**Prerequisites**: [Docker](https://docs.docker.com/get-docker/) + [Docker Compose](https://docs.docker.com/compose/install/) and [Node.js 20+](https://nodejs.org/).
+
+1. **Start the backend stack (PostgreSQL, Redis, FastAPI)**:
+   ```bash
+   docker compose up --build -d
+   ```
+   * *The database container will automatically run migrations on startup.*
+
+2. **Start the Next.js frontend locally**:
+   ```bash
+   cd frontend
+   npm install
+   cp .env.local.example .env.local  # If not done already
+   npm run dev
+   ```
+
+* **Frontend App**: [http://localhost:3000](http://localhost:3000) (Hot-reloading active)
+* **Backend API Docs (Swagger)**: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+---
+
+### Option B: Fully Manual Local Setup (No Docker)
+
+Runs both services locally on your host machine using **SQLite** for zero external dependencies.
+
+#### 1. Backend
 ```bash
-# Backend
 cd backend
 python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+source venv/bin/activate       # Windows: venv\Scripts\activate
 pip install -r requirements.txt
+cp .env.example .env           # Windows: copy .env.example .env
+# SQLite is configured by default for manual local runs
 uvicorn app.main:app --reload
+```
 
-# Frontend (new terminal)
-cd frontend
+#### 2. Frontend
+```bash
+cd ../frontend
 npm install
+cp .env.local.example .env.local  # Windows: copy .env.local.example .env.local
 npm run dev
 ```
 

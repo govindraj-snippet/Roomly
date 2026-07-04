@@ -2,7 +2,7 @@
  * Custom hook for scroll-triggered animations using Intersection Observer.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { useInView } from 'react-intersection-observer'
 import { useReducedMotion } from 'framer-motion'
 import { Variants } from 'framer-motion'
@@ -104,13 +104,22 @@ export function useStaggerScrollAnimation(
  * Hook for parallax scroll effect
  */
 export function useParallax(speed = 0.5) {
+  const elementRef = useRef<Element | null>(null)
   const [ref, inView] = useInView({ threshold: 0 })
   const [offset, setOffset] = useState(0)
 
+  const setRefs = useCallback(
+    (node: Element | null) => {
+      elementRef.current = node
+      ref(node)
+    },
+    [ref]
+  )
+
   useEffect(() => {
     const handleScroll = () => {
-      if (ref.current) {
-        const rect = (ref.current as Element).getBoundingClientRect()
+      if (elementRef.current) {
+        const rect = elementRef.current.getBoundingClientRect()
         const scrolled = window.scrollY
         const rate = scrolled * speed
         setOffset(rate)
@@ -119,9 +128,9 @@ export function useParallax(speed = 0.5) {
 
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [ref, speed])
+  }, [speed])
 
-  return { ref, inView, offset }
+  return { ref: setRefs, inView, offset }
 }
 
 /**

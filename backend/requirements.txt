@@ -7,12 +7,13 @@ python-multipart==0.0.9
 
 # Database
 sqlalchemy>=2.0.36
-# asyncpg==0.29.0  # Requires C++ build tools - use SQLite for local dev
+asyncpg==0.29.0
 alembic==1.13.1
 
 # Authentication
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
+bcrypt==3.2.0
 python-dotenv==1.0.1
 
 # HTTP client

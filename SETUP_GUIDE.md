@@ -28,10 +28,42 @@ Phase 1 (Foundation) has been implemented! Here's how to run the application.
 
 ## 🛠️ Setup Instructions
 
+### Option A: Hybrid Setup (Recommended for Active Development)
+
+This is the recommended development workflow. It starts the infrastructure (PostgreSQL, Redis, and FastAPI Backend) inside Docker Compose and runs the Next.js frontend locally on your host for sub-second hot-reloads.
+
+**Prerequisites:** [Docker](https://docs.docker.com/get-docker/), [Docker Compose](https://docs.docker.com/compose/install/) and [Node.js 20+](https://nodejs.org/) installed.
+
+1. **Start the backend infrastructure**:
+   ```bash
+   docker compose up --build -d
+   ```
+   * *This will spin up database/redis, run database migrations, and start the API server on port 8000.*
+
+2. **Start the frontend locally**:
+   ```bash
+   cd frontend
+   npm install
+   cp .env.local.example .env.local  # If not done already
+   npm run dev
+   ```
+
+Once running:
+* **Frontend App**: [http://localhost:3000](http://localhost:3000) (Hot-reloads instantly on code changes)
+* **Backend API**: [http://localhost:8000](http://localhost:8000)
+* **Swagger API Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+> [!NOTE]
+> The backend container will wait for PostgreSQL to be ready and automatically run migrations (`alembic upgrade head`) on startup.
+
+---
+
+### Option B: Local Manual Setup
+
 ### Prerequisites
 - Python 3.11+
 - Node.js 20+
-- PostgreSQL (or use Neon/Railway for free cloud database)
+- PostgreSQL (or use Neon/Railway for free cloud database) or SQLite (configured by default for manual local run)
 
 ---
 

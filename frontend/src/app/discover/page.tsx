@@ -19,6 +19,14 @@ import {
   Star, MessageCircle, X, Sparkles, Filter
 } from 'lucide-react'
 
+const getPreferredAreasArray = (val: any): string[] => {
+  if (Array.isArray(val)) return val
+  if (typeof val === 'string') {
+    return val.split(',').map(a => a.trim()).filter(Boolean)
+  }
+  return []
+}
+
 export default function DiscoverPage() {
   const [matches, setMatches] = useState<Match[]>([])
   const [loading, setLoading] = useState(true)
@@ -377,9 +385,9 @@ export default function DiscoverPage() {
                         <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                           <MapPin className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                           {match.preferences.preferred_city}
-                          {match.preferences.preferred_areas.length > 0 && (
+                          {getPreferredAreasArray(match.preferences.preferred_areas).length > 0 && (
                             <span className="text-gray-500">
-                              ({match.preferences.preferred_areas.slice(0, 2).join(', ')})
+                              ({getPreferredAreasArray(match.preferences.preferred_areas).slice(0, 2).join(', ')})
                             </span>
                           )}
                         </div>
