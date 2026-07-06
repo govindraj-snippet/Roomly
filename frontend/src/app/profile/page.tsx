@@ -43,7 +43,13 @@ export default function ProfilePage() {
     try {
       setInitialLoading(true)
       const data = await authApi.getCurrentUser()
-      setUser(data)
+      setUser({
+        name: data.name || '',
+        email: data.email || '',
+        phone: data.phone || '',
+        bio: data.bio || '',
+        profile_image_url: data.profile_image_url || ''
+      })
       setFormData({
         name: data.name || '',
         phone: data.phone || '',
