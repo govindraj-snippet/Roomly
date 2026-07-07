@@ -65,7 +65,7 @@ export default function RegisterPage() {
       // Step 2: Auto-login after registration
       try {
         const response = await authApi.login(formData.email, formData.password)
-        setTokens(response.tokens)
+        setTokens(response)
         router.push('/dashboard')
       } catch (loginErr: any) {
         setError(loginErr.response?.data?.detail || 'Login failed after registration. Please try logging in manually.')

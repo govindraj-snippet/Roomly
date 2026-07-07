@@ -43,7 +43,13 @@ export default function ProfilePage() {
     try {
       setInitialLoading(true)
       const data = await authApi.getCurrentUser()
-      setUser(data)
+      setUser({
+        name: data.name || '',
+        email: data.email || '',
+        phone: data.phone || '',
+        bio: data.bio || '',
+        profile_image_url: data.profile_image_url || ''
+      })
       setFormData({
         name: data.name || '',
         phone: data.phone || '',
@@ -78,7 +84,7 @@ export default function ProfilePage() {
     setMessage('')
 
     try {
-      await api.put('/users/me', {
+      await api.put('/api/users/me', {
         name: formData.name,
         phone: formData.phone || null,
         bio: formData.bio || null,
@@ -114,7 +120,7 @@ export default function ProfilePage() {
       const formDataUpload = new FormData()
       formDataUpload.append('file', file)
 
-      const response = await api.post('/users/avatar', formDataUpload, {
+      const response = await api.post('/api/users/avatar', formDataUpload, {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
 

@@ -109,7 +109,7 @@ export default function PreferencesPage() {
   const loadPreferences = async () => {
     try {
       setInitialLoading(true)
-      const response = await api.get('/preferences')
+      const response = await api.get('/api/preferences')
       setPreferences(response.data)
       setExistingPreferences(true)
     } catch (error: any) {
@@ -168,9 +168,9 @@ export default function PreferencesPage() {
 
     try {
       if (existingPreferences) {
-        await api.put('/preferences', preferences)
+        await api.put('/api/preferences', preferences)
       } else {
-        await api.post('/preferences', preferences)
+        await api.post('/api/preferences', preferences)
       }
       showMessage('Preferences saved successfully!', 'success')
       setExistingPreferences(true)

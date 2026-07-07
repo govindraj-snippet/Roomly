@@ -9,25 +9,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { usersApi } from '@/lib/api'
 import { isAuthenticated, clearTokens } from '@/lib/auth'
+import type { User as ProfileUser } from "../../lib/types"
 import { Navigation } from '@/components/layout/Navigation'
 import { LoadingState } from '@/components/layout/LoadingState'
 import { fadeIn, slideUp, staggerContainer, scaleIn } from '@/lib/animations'
 import {
   Users, MessageCircle, MapPin,
-  Calendar, Clock, Zap, Shield, UserPlus, Search, User
+  Calendar, Clock, Zap, Shield, UserPlus, Search, User as UserIcon
 } from 'lucide-react'
 
-interface User {
-  id: string
-  email: string
-  name: string
-  is_verified: boolean
-  created_at: string
-}
 
 export default function DashboardPage() {
   const router = useRouter()
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<ProfileUser | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -178,7 +172,7 @@ export default function DashboardPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white">
-                  <User className="w-5 h-5" />
+                  <UserIcon className="w-5 h-5" />
                 </div>
                 Your Profile
               </CardTitle>

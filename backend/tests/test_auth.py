@@ -13,7 +13,7 @@ class TestRegister:
     """Test user registration."""
 
     async def test_register_success(
-        self, client: AsyncClient, db: AsyncSession
+        self, client: AsyncClient, db_session: AsyncSession
     ) -> None:
         """Test successful user registration."""
         response = await client.post(
@@ -26,13 +26,14 @@ class TestRegister:
         )
         assert response.status_code == 201
         data = response.json()
-        assert data["email"] == "test@example.com"
-        assert data["name"] == "Test User"
-        assert "id" in data
-        assert data["is_verified"] is False
+        assert "user" in data
+        assert data["user"]["email"] == "test@example.com"
+        assert data["user"]["name"] == "Test User"
+        assert "id" in data["user"]
+        assert data["user"]["is_verified"] is False
 
     async def test_register_duplicate_email(
-        self, client: AsyncClient, db: AsyncSession
+        self, client: AsyncClient, db_session: AsyncSession
     ) -> None:
         """Test registration with duplicate email."""
         # First registration
@@ -76,7 +77,7 @@ class TestLogin:
     """Test user login."""
 
     async def test_login_success(
-        self, client: AsyncClient, db: AsyncSession
+        self, client: AsyncClient, db_session: AsyncSession
     ) -> None:
         """Test successful login."""
         # Register user first
@@ -99,9 +100,10 @@ class TestLogin:
         )
         assert response.status_code == 200
         data = response.json()
-        assert "access_token" in data
-        assert "refresh_token" in data
-        assert data["token_type"] == "bearer"
+        assert "tokens" in data
+        assert "access_token" in data["tokens"]
+        assert "refresh_token" in data["tokens"]
+        assert data["tokens"]["token_type"] == "bearer"
 
     async def test_login_wrong_password(
         self, client: AsyncClient

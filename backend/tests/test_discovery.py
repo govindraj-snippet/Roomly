@@ -43,7 +43,7 @@ class TestDiscoveryActions:
                 "password": "TestPassword123!",
             },
         )
-        token = login_response.json()["access_token"]
+        token = login_response.json()["tokens"]["access_token"]
 
         # Get second user's ID (would need to add a user lookup endpoint)
         # For now, this test demonstrates the structure
