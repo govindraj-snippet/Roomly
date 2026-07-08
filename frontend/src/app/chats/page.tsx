@@ -56,16 +56,9 @@ export default function ChatsPage() {
     }
   }
 
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return 'from-green-500 to-emerald-500'
-    if (score >= 60) return 'from-blue-500 to-cyan-500'
-    return 'from-gray-500 to-slate-500'
-  }
-
   const getScoreBgColor = (score: number) => {
-    if (score >= 80) return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-    if (score >= 60) return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
-    return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
+    if (score >= 80) return 'bg-black text-white dark:bg-white dark:text-black'
+    return 'bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700'
   }
 
   const formatTime = (dateString: string | null) => {
@@ -85,28 +78,8 @@ export default function ChatsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 via-white to-purple-50 dark:from-gray-950 dark:via-gray-900 dark:to-purple-950/20">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-50">
       <Navigation />
-
-      {/* Animated Background */}
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <motion.div
-          className="absolute -top-40 -right-40 w-96 h-96 bg-blue-500/10 dark:bg-blue-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.3, 0.5, 0.3],
-          }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className="absolute -bottom-40 -left-40 w-96 h-96 bg-purple-500/10 dark:bg-purple-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.15, 1],
-            opacity: [0.3, 0.45, 0.3],
-          }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-        />
-      </div>
 
       <main className="container mx-auto px-4 py-8 relative z-10 max-w-4xl">
         {/* Header */}
@@ -117,10 +90,10 @@ export default function ChatsPage() {
           animate="visible"
         >
           <motion.div variants={slideUp}>
-            <h1 className="text-4xl md:text-5xl font-bold mb-2">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 dark:from-blue-400 dark:via-purple-400 dark:to-pink-400">Messages</span>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-black dark:text-white mb-2">
+              Messages
             </h1>
-            <p className="text-lg text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-neutral-500 dark:text-neutral-400">
               Chat with your matches
             </p>
           </motion.div>
@@ -128,13 +101,9 @@ export default function ChatsPage() {
 
         {/* Error message */}
         {error && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6 p-4 bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-400 rounded-xl border border-red-200 dark:border-red-800"
-          >
+          <div className="mb-6 p-4 bg-red-50 dark:bg-red-950/20 text-red-650 dark:text-red-400 rounded-xl border border-red-200 dark:border-red-800 text-xs font-semibold">
             {error}
-          </motion.div>
+          </div>
         )}
 
         {/* Loading state */}
@@ -161,38 +130,32 @@ export default function ChatsPage() {
             animate="visible"
             className="space-y-3"
           >
-            {matches.map((chat, index) => (
+            {matches.map((chat) => (
               <motion.div key={chat.match.id} variants={scaleIn}>
                 <Link href={`/chats/${chat.match.id}`}>
-                  <Card className={`border-0 shadow-lg hover:shadow-xl transition-all bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl cursor-pointer group ${
-                    chat.unread_count > 0 ? 'ring-2 ring-blue-500/50' : ''
+                  <Card className={`border border-neutral-200 dark:border-neutral-800 shadow-sm hover:shadow-md hover:border-neutral-400 dark:hover:border-neutral-600 transition-all bg-white dark:bg-neutral-900 cursor-pointer group ${
+                    chat.unread_count > 0 ? 'ring-1 ring-black dark:ring-white border-transparent' : ''
                   }`}>
                     <CardContent className="p-4">
                       <div className="flex items-center gap-4">
                         {/* Profile Image */}
                         <div className="relative">
-                          <motion.div
-                            className="w-16 h-16 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-purple-500 p-0.5"
-                            whileHover={{ scale: 1.05 }}
-                            transition={{ duration: 0.2 }}
-                          >
+                          <div className="w-16 h-16 rounded-full border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 overflow-hidden flex items-center justify-center shrink-0">
                             {chat.other_user.profile_image_url ? (
                               <img
                                 src={chat.other_user.profile_image_url}
                                 alt={chat.other_user.name}
-                                className="w-full h-full rounded-full object-cover"
+                                className="w-full h-full object-cover"
                               />
                             ) : (
-                              <div className="w-full h-full rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                                <span className="text-2xl">👤</span>
-                              </div>
+                              <span className="text-2xl text-neutral-400">👤</span>
                             )}
-                          </motion.div>
+                          </div>
 
                           {/* Unread Badge */}
                           {chat.unread_count > 0 && (
                             <motion.div
-                              className="absolute -top-1 -right-1 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center text-white text-xs font-bold"
+                              className="absolute -top-1 -right-1 w-5 h-5 bg-black dark:bg-white text-white dark:text-black rounded-full flex items-center justify-center text-[10px] font-black shadow-sm"
                               initial={{ scale: 0 }}
                               animate={{ scale: 1 }}
                               transition={{ type: 'spring', stiffness: 500, damping: 15 }}
@@ -204,11 +167,11 @@ export default function ChatsPage() {
 
                         {/* User Info & Last Message */}
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-semibold text-lg group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <h3 className="font-bold text-base text-black dark:text-white group-hover:underline">
                               {chat.other_user.name}
                             </h3>
-                            <Badge className={`text-xs ${getScoreBgColor(chat.match.compatibility_score)} border-0`}>
+                            <Badge className={`${getScoreBgColor(chat.match.compatibility_score)} font-medium text-[10px] py-0.5`}>
                               {chat.match.compatibility_score}% match
                             </Badge>
                           </div>
@@ -216,35 +179,30 @@ export default function ChatsPage() {
                           {chat.last_message ? (
                             <div className="flex items-center gap-2">
                               {chat.last_message.sender_id === chat.other_user.id ? (
-                                    <div className="w-2 h-2 rounded-full bg-blue-500" />
+                                <div className="w-1.5 h-1.5 rounded-full bg-black dark:bg-white shrink-0" />
                               ) : (
-                                <CheckCircle2 className="w-4 h-4 text-blue-500" />
+                                <CheckCircle2 className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
                               )}
-                              <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
+                              <p className="text-xs text-neutral-500 dark:text-neutral-450 truncate flex-1">
                                 {chat.last_message.sender_id === chat.other_user.id ? '' : 'You: '}
                                 {chat.last_message.content}
                               </p>
-                              <span className="text-xs text-gray-400 whitespace-nowrap ml-auto flex items-center gap-1">
+                              <span className="text-[10px] text-neutral-400 whitespace-nowrap ml-auto flex items-center gap-1 select-none">
                                 <Clock className="w-3 h-3" />
                                 {formatTime(chat.last_message.created_at)}
                               </span>
                             </div>
                           ) : (
-                            <p className="text-sm text-gray-400 italic">No messages yet. Start the conversation!</p>
+                            <p className="text-xs text-neutral-400 italic">No messages yet. Start the conversation!</p>
                           )}
                         </div>
 
                         {/* Compatibility Score Pill */}
-                        <div className="hidden sm:flex flex-col items-center gap-1">
-                          <div className={`px-3 py-1.5 rounded-full bg-gradient-to-br ${getScoreColor(chat.match.compatibility_score)} text-white text-sm font-semibold shadow`}>
+                        <div className="hidden sm:flex flex-col items-end gap-1">
+                          <div className={`px-2.5 py-0.5 rounded-full ${getScoreBgColor(chat.match.compatibility_score)} text-[10px] font-bold shadow-sm`}>
                             {chat.match.compatibility_score}%
                           </div>
-                          <p className="text-xs text-gray-400">compatible</p>
-                        </div>
-
-                        {/* Arrow */}
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                          <MessageCircle className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                          <p className="text-[9px] text-neutral-450 dark:text-neutral-500 font-bold uppercase">match</p>
                         </div>
                       </div>
                     </CardContent>

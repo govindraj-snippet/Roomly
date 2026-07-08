@@ -15,7 +15,7 @@ import { EmptyState } from '@/components/layout/EmptyState'
 import { fadeIn, slideUp, staggerContainer, scaleIn } from '@/lib/animations'
 import {
   Search, Filter, X, Shield, AlertCircle, Heart, Star,
-  MapPin, DollarSign, Sparkles, SlidersHorizontal
+  MapPin, DollarSign, Sparkles, SlidersHorizontal, UserRoundCheck, Bookmark
 } from 'lucide-react'
 
 interface SearchResult {
@@ -100,19 +100,17 @@ export default function SearchPage() {
         min_budget: searchFilters.min_budget ? parseInt(searchFilters.min_budget) : undefined,
         max_budget: searchFilters.max_budget ? parseInt(searchFilters.max_budget) : undefined,
         room_type: searchFilters.room_type || undefined,
-        smoking: searchFilters.smoking || undefined,
-        drinking: searchFilters.drinking || undefined,
-        dietary: searchFilters.dietary || undefined,
+        smoking_preference: searchFilters.smoking || undefined,
+        drinking_preference: searchFilters.drinking || undefined,
+        dietary_preference: searchFilters.dietary || undefined,
         sleep_schedule: searchFilters.sleep_schedule || undefined,
-        cleanliness: searchFilters.cleanliness ? parseInt(searchFilters.cleanliness) : undefined,
-        limit: 50
+        cleanliness_level: searchFilters.cleanliness ? parseInt(searchFilters.cleanliness) : undefined,
       }
 
       const response = await searchApi.searchUsers(params)
       setResults(response.results)
-      setError('')
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to search users')
+      setError(err.response?.data?.detail || 'Failed to search roommates')
     } finally {
       setSearching(false)
       setLoading(false)
@@ -120,11 +118,11 @@ export default function SearchPage() {
   }
 
   const handleSearch = () => {
-    loadResults(filters)
+    loadResults()
   }
 
   const clearFilters = () => {
-    const clearedFilters = {
+    const cleared = {
       city: '',
       min_budget: '',
       max_budget: '',
@@ -135,8 +133,8 @@ export default function SearchPage() {
       sleep_schedule: '',
       cleanliness: ''
     }
-    setFilters(clearedFilters)
-    loadResults(clearedFilters)
+    setFilters(cleared)
+    loadResults(cleared)
   }
 
   const handleAction = async (targetId: string, action: 'connect' | 'shortlist' | 'pass') => {
@@ -145,24 +143,21 @@ export default function SearchPage() {
 
     try {
       let response
-      switch (action) {
-        case 'connect':
-          response = await discoveryApi.connectUser(targetId)
-          break
-        case 'shortlist':
-          response = await discoveryApi.shortlistUser(targetId)
-          break
-        case 'pass':
-          response = await discoveryApi.passUser(targetId)
-          break
+      if (action === 'connect') {
+        response = await discoveryApi.connectUser(targetId)
+      } else if (action === 'shortlist') {
+        response = await discoveryApi.shortlistUser(targetId)
+      } else {
+        response = await discoveryApi.passUser(targetId)
       }
 
-      setSuccessMessage(response.message)
-
       if (action === 'pass') {
-        setTimeout(() => {
-          setResults(results.filter(r => r.user.id !== targetId))
-        }, 500)
+        setResults(results.filter(r => r.user.id !== targetId))
+        setSuccessMessage('Profile passed')
+      } else if (response.match_created) {
+        setSuccessMessage(`🎉 ${response.message} - Match created!`)
+      } else {
+        setSuccessMessage(response.message)
       }
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Action failed')
@@ -184,9 +179,7 @@ export default function SearchPage() {
     try {
       await safetyApi.blockUser(targetId)
       setSuccessMessage(`${targetName} has been blocked`)
-      setTimeout(() => {
-        setResults(results.filter(r => r.user.id !== targetId))
-      }, 500)
+      setResults(results.filter(r => r.user.id !== targetId))
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to block user')
     } finally {
@@ -202,41 +195,20 @@ export default function SearchPage() {
     setReportModalOpen(true)
   }
 
-  const getCleanlinessLabel = (level: number | null) => {
-    if (level === null) return 'Not specified'
-    if (level === 1) return 'Very Relaxed'
-    if (level === 2) return 'Relaxed'
-    if (level === 3) return 'Moderate'
+  const getCleanlinessLabel = (level: number) => {
+    if (level === 1) return 'Casual'
+    if (level === 2) return 'Moderate'
+    if (level === 3) return 'Tidy'
     if (level === 4) return 'Particular'
     if (level === 5) return 'Very Particular'
     return 'Unknown'
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-cyan-50 via-white to-blue-50 dark:from-gray-950 dark:via-gray-900 dark:to-blue-950/20">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-50">
       <Navigation />
 
-      {/* Animated Background */}
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <motion.div
-          className="absolute top-1/4 -right-40 w-96 h-96 bg-cyan-500/10 dark:bg-cyan-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.3, 0.5, 0.3],
-          }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className="absolute bottom-1/4 -left-40 w-96 h-96 bg-blue-500/10 dark:bg-blue-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.15, 1],
-            opacity: [0.3, 0.45, 0.3],
-          }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-        />
-      </div>
-
-      <main className="container mx-auto px-4 py-8 relative z-10">
+      <main className="container mx-auto px-4 py-8 relative z-10 max-w-7xl">
         {/* Header */}
         <motion.div
           className="mb-8"
@@ -246,19 +218,23 @@ export default function SearchPage() {
         >
           <motion.div variants={slideUp} className="flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-4xl md:text-5xl font-bold mb-2">
-                Advanced <span className="bg-clip-text text-transparent bg-gradient-to-r from-cyan-600 via-blue-600 to-purple-600 dark:from-cyan-400 dark:via-blue-400 dark:to-purple-400">Search</span>
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-black dark:text-white mb-2">
+                Advanced Search
               </h1>
-              <p className="text-lg text-gray-600 dark:text-gray-400">
+              <p className="text-sm text-neutral-500 dark:text-neutral-400">
                 Find compatible roommates using advanced filters
               </p>
             </div>
             <Button
               onClick={() => setShowFilters(!showFilters)}
               variant={showFilters ? 'default' : 'outline'}
-              className="gap-2"
+              className={`gap-2 h-9 text-xs font-semibold rounded-lg ${
+                showFilters 
+                  ? 'bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200' 
+                  : 'border-neutral-350 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-900 text-neutral-500 hover:text-black dark:hover:text-white'
+              }`}
             >
-              <SlidersHorizontal className="w-4 h-4" />
+              <SlidersHorizontal className="w-3.5 h-3.5" />
               Filters
             </Button>
           </motion.div>
@@ -266,94 +242,82 @@ export default function SearchPage() {
 
         {/* Success/Error Messages */}
         {successMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6 p-4 bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-400 rounded-xl border border-green-200 dark:border-green-800 flex items-center gap-3"
-          >
-            <Sparkles className="w-5 h-5" />
+          <div className="mb-6 p-3 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-850 dark:text-neutral-200 rounded-xl text-xs font-semibold flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-neutral-600 dark:text-neutral-450" />
             {successMessage}
-          </motion.div>
+          </div>
         )}
 
         {error && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6 p-4 bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-400 rounded-xl border border-red-200 dark:border-red-800 flex items-center gap-3"
-          >
-            <AlertCircle className="w-5 h-5" />
+          <div className="mb-6 p-3 bg-red-50 dark:bg-red-955/20 border border-red-200 dark:border-red-800 text-red-650 dark:text-red-400 rounded-xl text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4" />
             {error}
-          </motion.div>
+          </div>
         )}
 
-        <div className="flex flex-col lg:flex-row gap-6">
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
           {/* Filters Sidebar */}
           {showFilters && (
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              className="lg:w-80 flex-shrink-0"
+              className="w-full lg:w-80 shrink-0"
             >
-              <Card className="border-0 shadow-xl bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl sticky top-24">
-                <CardHeader>
+              <Card className="border border-neutral-200 dark:border-neutral-800 shadow-sm bg-white dark:bg-neutral-900 rounded-2xl sticky top-24">
+                <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-lg flex items-center gap-2">
-                      <Filter className="w-5 h-5" />
+                    <h3 className="font-bold text-sm flex items-center gap-2 text-black dark:text-white uppercase tracking-wider">
+                      <Filter className="w-4 h-4 text-neutral-450" />
                       Filters
                     </h3>
-                    <Button onClick={clearFilters} variant="ghost" size="sm">
+                    <Button onClick={clearFilters} variant="ghost" size="sm" className="text-xs text-neutral-450 hover:text-black dark:hover:text-white">
                       Clear all
                     </Button>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-5">
+                <CardContent className="space-y-4">
                   {/* Location */}
-                  <div>
-                    <Label htmlFor="search-city">City</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="search-city" className="text-xs font-bold uppercase tracking-wider text-neutral-500">City</Label>
                     <Input
                       id="search-city"
                       value={filters.city}
                       onChange={(e) => setFilters({ ...filters, city: e.target.value })}
                       placeholder="e.g., Bangalore"
-                      className="h-10"
+                      className="h-10 border-neutral-300 dark:border-neutral-700 bg-transparent rounded-lg focus-visible:ring-1 focus-visible:ring-neutral-400 focus-visible:ring-offset-0"
                     />
                   </div>
 
                   {/* Budget Range */}
-                  <div className="space-y-2">
-                    <Label>Budget Range (₹/month)</Label>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold uppercase tracking-wider text-neutral-500">Budget Range (₹/mo)</Label>
                     <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <Input
-                          type="number"
-                          value={filters.min_budget}
-                          onChange={(e) => setFilters({ ...filters, min_budget: e.target.value })}
-                          placeholder="Min"
-                          className="h-10"
-                        />
-                      </div>
-                      <div>
-                        <Input
-                          type="number"
-                          value={filters.max_budget}
-                          onChange={(e) => setFilters({ ...filters, max_budget: e.target.value })}
-                          placeholder="Max"
-                          className="h-10"
-                        />
-                      </div>
+                      <Input
+                        type="number"
+                        value={filters.min_budget}
+                        onChange={(e) => setFilters({ ...filters, min_budget: e.target.value })}
+                        placeholder="Min"
+                        className="h-10 border-neutral-300 dark:border-neutral-700 bg-transparent rounded-lg focus-visible:ring-1 focus-visible:ring-neutral-400 focus-visible:ring-offset-0"
+                      />
+                      <Input
+                        type="number"
+                        value={filters.max_budget}
+                        onChange={(e) => setFilters({ ...filters, max_budget: e.target.value })}
+                        placeholder="Max"
+                        className="h-10 border-neutral-300 dark:border-neutral-700 bg-transparent rounded-lg focus-visible:ring-1 focus-visible:ring-neutral-400 focus-visible:ring-offset-0"
+                      />
                     </div>
                   </div>
 
                   {/* Room Type */}
                   {filterOptions && (
-                    <div>
-                      <Label htmlFor="room-type">Room Type</Label>
+                    <div className="space-y-1">
+                      <Label htmlFor="room-type" className="text-xs font-bold uppercase tracking-wider text-neutral-500">Room Type</Label>
                       <select
                         id="room-type"
                         value={filters.room_type}
                         onChange={(e) => setFilters({ ...filters, room_type: e.target.value })}
-                        className="w-full px-3 py-2.5 border rounded-lg bg-white dark:bg-gray-900"
+                        className="w-full h-10 px-3 border border-neutral-300 dark:border-neutral-700 rounded-lg bg-transparent text-sm focus:outline-none focus:ring-1 focus:ring-neutral-400"
                       >
                         <option value="">Any</option>
                         {filterOptions.room_types.map((type) => (
@@ -367,20 +331,20 @@ export default function SearchPage() {
 
                   {/* Habits */}
                   {filterOptions && (
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                       {[
                         { field: 'smoking', label: 'Smoking', options: filterOptions.smoking_preferences },
                         { field: 'drinking', label: 'Drinking', options: filterOptions.drinking_preferences },
                         { field: 'dietary', label: 'Dietary', options: filterOptions.dietary_preferences },
                         { field: 'sleep_schedule', label: 'Sleep', options: filterOptions.sleep_schedules },
                       ].map(({ field, label, options }) => (
-                        <div key={field}>
-                          <Label htmlFor={field}>{label}</Label>
+                        <div key={field} className="space-y-1">
+                          <Label htmlFor={field} className="text-xs font-bold uppercase tracking-wider text-neutral-500">{label}</Label>
                           <select
                             id={field}
                             value={filters[field as keyof typeof filters]}
                             onChange={(e) => setFilters({ ...filters, [field]: e.target.value })}
-                            className="w-full px-3 py-2.5 border rounded-lg bg-white dark:bg-gray-900"
+                            className="w-full h-10 px-3 border border-neutral-300 dark:border-neutral-700 rounded-lg bg-transparent text-sm focus:outline-none focus:ring-1 focus:ring-neutral-400"
                           >
                             <option value="">Any</option>
                             {options.map((opt) => (
@@ -395,13 +359,13 @@ export default function SearchPage() {
                   )}
 
                   {/* Cleanliness */}
-                  <div>
-                    <Label htmlFor="cleanliness">Cleanliness Level</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="cleanliness" className="text-xs font-bold uppercase tracking-wider text-neutral-500">Cleanliness Level</Label>
                     <select
                       id="cleanliness"
                       value={filters.cleanliness}
                       onChange={(e) => setFilters({ ...filters, cleanliness: e.target.value })}
-                      className="w-full px-3 py-2.5 border rounded-lg bg-white dark:bg-gray-900"
+                      className="w-full h-10 px-3 border border-neutral-300 dark:border-neutral-700 rounded-lg bg-transparent text-sm focus:outline-none focus:ring-1 focus:ring-neutral-400"
                     >
                       <option value="">Any</option>
                       {[1, 2, 3, 4, 5].map((level) => (
@@ -412,12 +376,12 @@ export default function SearchPage() {
                     </select>
                   </div>
 
-                  {/* Action Buttons */}
-                  <div className="flex gap-2 pt-2">
+                  {/* Action Button */}
+                  <div className="pt-2">
                     <Button
                       onClick={handleSearch}
-                      className="flex-1 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700"
                       disabled={searching}
+                      className="w-full h-10 bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-white font-bold rounded-lg shadow-sm"
                     >
                       {searching ? 'Searching...' : 'Search'}
                     </Button>
@@ -427,8 +391,8 @@ export default function SearchPage() {
             </motion.div>
           )}
 
-          {/* Results */}
-          <div className="flex-1">
+          {/* Results Area */}
+          <div className="flex-1 w-full">
             {/* Loading state */}
             {loading && (
               <LoadingState message="Loading search results..." />
@@ -443,7 +407,7 @@ export default function SearchPage() {
               />
             )}
 
-            {/* Results grid */}
+            {/* Results Grid */}
             {!loading && results.length > 0 && (
               <motion.div
                 variants={staggerContainer}
@@ -452,16 +416,16 @@ export default function SearchPage() {
                 className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"
               >
                 {results.map((result) => (
-                  <motion.div key={result.user.id} variants={scaleIn}>
-                    <Card className="border-0 shadow-xl hover:shadow-2xl transition-all bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl h-full">
-                      <CardContent className="p-5">
+                  <motion.div key={result.user.id} variants={scaleIn} className="h-full">
+                    <Card className="border border-neutral-200 dark:border-neutral-800 shadow-sm hover:shadow-md transition-all bg-white dark:bg-neutral-900 rounded-2xl h-full flex flex-col overflow-hidden">
+                      <CardContent className="p-5 flex flex-col flex-1">
                         {/* Header */}
-                        <div className="flex items-start justify-between mb-4">
-                          <div className="flex-1">
-                            <h3 className="font-bold text-lg">{result.user.name}</h3>
+                        <div className="flex items-start justify-between mb-3 shrink-0">
+                          <div>
+                            <h3 className="font-bold text-base text-black dark:text-white">{result.user.name}</h3>
                             {result.user.is_verified && (
-                              <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 gap-1 mt-1">
-                                <Shield className="w-3 h-3" />
+                              <Badge className="bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 gap-1 mt-1 border border-neutral-200 dark:border-neutral-700 py-0.5 text-[10px] font-semibold">
+                                <Shield className="w-3 h-3 text-neutral-600 dark:text-neutral-400" />
                                 Verified
                               </Badge>
                             )}
@@ -469,108 +433,94 @@ export default function SearchPage() {
                         </div>
 
                         {/* Profile Image */}
-                        <motion.div
-                          className="relative mb-4 rounded-xl overflow-hidden"
-                          whileHover={{ scale: 1.02 }}
-                          transition={{ duration: 0.2 }}
-                        >
+                        <div className="relative mb-4 rounded-xl overflow-hidden bg-neutral-100 dark:bg-neutral-950 aspect-video shrink-0 border border-neutral-100 dark:border-neutral-900">
                           {result.user.profile_image_url ? (
                             <img
                               src={result.user.profile_image_url}
                               alt={result.user.name}
-                              className="w-full h-36 object-cover"
+                              className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="w-full h-36 bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-800 dark:to-gray-700 flex items-center justify-center">
-                              <span className="text-5xl">👤</span>
-                            </div>
+                            <div className="w-full h-full flex items-center justify-center text-4xl select-none">👤</div>
                           )}
-                        </motion.div>
+                        </div>
 
                         {/* Bio */}
                         {result.user.bio && (
-                          <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 line-clamp-2">
-                            {result.user.bio}
+                          <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-4 line-clamp-2 italic">
+                            "{result.user.bio}"
                           </p>
                         )}
 
                         {/* Quick Info */}
-                        <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400 mb-4">
+                        <div className="space-y-2 text-xs text-neutral-500 dark:text-neutral-400 mb-6 mt-auto">
                           {result.preferences.preferred_city && (
-                            <div className="flex items-center gap-2">
-                              <MapPin className="w-4 h-4 text-blue-600" />
+                            <div className="flex items-center gap-2 font-medium">
+                              <MapPin className="w-4 h-4 text-neutral-400" />
                               {result.preferences.preferred_city}
                             </div>
                           )}
                           {result.preferences.min_rent_budget && result.preferences.max_rent_budget && (
-                            <div className="flex items-center gap-2">
-                              <DollarSign className="w-4 h-4 text-green-600" />
+                            <div className="flex items-center gap-2 font-bold text-neutral-700 dark:text-neutral-300">
+                              <DollarSign className="w-4 h-4 text-neutral-450" />
                               ₹{result.preferences.min_rent_budget?.toLocaleString()} - ₹{result.preferences.max_rent_budget?.toLocaleString()}/month
                             </div>
                           )}
                           {result.preferences.cleanliness_level && (
-                            <div className="flex items-center gap-2">
-                              <Sparkles className="w-4 h-4 text-purple-600" />
-                              {getCleanlinessLabel(result.preferences.cleanliness_level)}
+                            <div className="flex items-center gap-2 font-medium">
+                              <Sparkles className="w-4 h-4 text-neutral-400" />
+                              {getCleanlinessLabel(result.preferences.cleanliness_level)} Cleanliness
                             </div>
                           )}
                         </div>
 
                         {/* Action Buttons */}
-                        <div className="grid grid-cols-3 gap-2 mb-3">
-                          <motion.div whileTap={{ scale: 0.95 }}>
-                            <Button
-                              size="sm"
-                              onClick={() => handleAction(result.user.id, 'shortlist')}
-                              disabled={actionLoading === result.user.id}
-                              variant="outline"
-                              className="w-full border-yellow-300 hover:bg-yellow-50 dark:border-yellow-700"
-                            >
-                              <Star className="w-4 h-4 text-yellow-500" />
-                            </Button>
-                          </motion.div>
-                          <motion.div whileTap={{ scale: 0.95 }}>
-                            <Button
-                              size="sm"
-                              onClick={() => handleAction(result.user.id, 'connect')}
-                              disabled={actionLoading === result.user.id}
-                              className="w-full bg-gradient-to-r from-blue-600 to-cyan-600"
-                            >
-                              <Heart className="w-4 h-4" />
-                            </Button>
-                          </motion.div>
-                          <motion.div whileTap={{ scale: 0.95 }}>
-                            <Button
-                              size="sm"
-                              onClick={() => handleAction(result.user.id, 'pass')}
-                              disabled={actionLoading === result.user.id}
-                              variant="outline"
-                              className="w-full"
-                            >
-                              <X className="w-4 h-4" />
-                            </Button>
-                          </motion.div>
+                        <div className="grid grid-cols-3 gap-2 mb-3 shrink-0 pt-3 border-t border-neutral-100 dark:border-neutral-850">
+                          <Button
+                            size="sm"
+                            onClick={() => handleAction(result.user.id, 'shortlist')}
+                            disabled={actionLoading === result.user.id}
+                            variant="outline"
+                            className="w-full h-9 border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-lg text-neutral-500"
+                          >
+                            <Bookmark className="w-4 h-4" />
+                          </Button>
+                          
+                          <Button
+                            size="sm"
+                            onClick={() => handleAction(result.user.id, 'connect')}
+                            disabled={actionLoading === result.user.id}
+                            className="w-full h-9 bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-white rounded-lg"
+                          >
+                            <UserRoundCheck className="w-4 h-4" />
+                          </Button>
+                          
+                          <Button
+                            size="sm"
+                            onClick={() => handleAction(result.user.id, 'pass')}
+                            disabled={actionLoading === result.user.id}
+                            variant="outline"
+                            className="w-full h-9 border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-lg text-neutral-500"
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
                         </div>
 
                         {/* Safety Actions */}
-                        <div className="flex gap-2 pt-2 border-t border-gray-200 dark:border-gray-800">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="flex-1 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                        <div className="flex gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-850 justify-center shrink-0">
+                          <button
+                            className="text-[10px] text-neutral-400 hover:text-red-500 dark:hover:text-red-400 flex items-center gap-1 font-bold"
                             onClick={() => handleReport(result.user.id, result.user.name)}
                           >
-                            <AlertCircle className="w-3 h-3 mr-1" />
                             Report
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="flex-1 text-xs text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+                          </button>
+                          <span className="text-neutral-300">|</span>
+                          <button
+                            className="text-[10px] text-neutral-400 hover:text-black dark:hover:text-white flex items-center gap-1 font-bold"
                             onClick={() => handleBlock(result.user.id, result.user.name)}
                           >
                             Block
-                          </Button>
+                          </button>
                         </div>
                       </CardContent>
                     </Card>

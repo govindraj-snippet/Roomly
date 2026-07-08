@@ -14,10 +14,9 @@ import { Navigation } from '@/components/layout/Navigation'
 import { LoadingState } from '@/components/layout/LoadingState'
 import { fadeIn, slideUp, staggerContainer, scaleIn } from '@/lib/animations'
 import {
-  Users, MessageCircle, MapPin,
-  Calendar, Clock, Zap, Shield, UserPlus, Search, User as UserIcon
+  Users, MessageCircle, MapPin, House,
+  Calendar, Clock, Shield, Search, User as UserIcon
 } from 'lucide-react'
-
 
 export default function DashboardPage() {
   const router = useRouter()
@@ -45,10 +44,9 @@ export default function DashboardPage() {
     fetchUser()
   }, [router])
 
-
   if (loading) {
     return (
-      <div className="min-h-screen">
+      <div className="min-h-screen bg-white dark:bg-neutral-950">
         <Navigation />
         <LoadingState message="Loading your dashboard..." />
       </div>
@@ -61,32 +59,24 @@ export default function DashboardPage() {
       description: 'Browse compatible matches in your area',
       icon: Search,
       href: '/discover',
-      color: 'from-blue-500 to-cyan-500',
-      bgColor: 'bg-blue-50 dark:bg-blue-950/20'
     },
     {
       title: 'Advanced Search',
       description: 'Filter by specific preferences',
       icon: MapPin,
       href: '/search',
-      color: 'from-green-500 to-emerald-500',
-      bgColor: 'bg-green-50 dark:bg-green-950/20'
     },
     {
       title: 'My Connections',
       description: 'View your matches and requests',
       icon: Users,
       href: '/connections',
-      color: 'from-purple-500 to-pink-500',
-      bgColor: 'bg-purple-50 dark:bg-purple-950/20'
     },
     {
       title: 'Messages',
       description: 'Chat with your matches',
       icon: MessageCircle,
       href: '/chats',
-      color: 'from-yellow-500 to-orange-500',
-      bgColor: 'bg-yellow-50 dark:bg-yellow-950/20'
     },
   ]
 
@@ -96,30 +86,10 @@ export default function DashboardPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 via-white to-purple-50 dark:from-gray-950 dark:via-gray-900 dark:to-purple-950/20">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-50">
       <Navigation />
 
-      {/* Animated Background */}
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <motion.div
-          className="absolute -top-40 -right-40 w-96 h-96 bg-purple-500/10 dark:bg-purple-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.3, 0.5, 0.3],
-          }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className="absolute -bottom-40 -left-40 w-96 h-96 bg-blue-500/10 dark:bg-blue-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.15, 1],
-            opacity: [0.3, 0.45, 0.3],
-          }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-        />
-      </div>
-
-      <main className="container mx-auto px-4 py-8 relative z-10">
+      <main className="container mx-auto px-4 py-8 relative z-10 max-w-5xl">
         {/* Welcome Section */}
         <motion.div
           className="mb-8"
@@ -127,10 +97,10 @@ export default function DashboardPage() {
           initial="hidden"
           animate="visible"
         >
-          <motion.h1 variants={slideUp} className="text-4xl md:text-5xl font-bold mb-2">
-            Welcome back, <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 dark:from-blue-400 dark:via-purple-400 dark:to-pink-400">{user?.name}!</span>
+          <motion.h1 variants={slideUp} className="text-3xl sm:text-4xl font-bold tracking-tight text-black dark:text-white mb-2">
+            Welcome back, <span className="underline decoration-neutral-350 dark:decoration-neutral-700 underline-offset-4">{user?.name}!</span>
           </motion.h1>
-          <motion.p variants={fadeIn} className="text-lg text-gray-600 dark:text-gray-400">
+          <motion.p variants={fadeIn} className="text-sm text-neutral-500 dark:text-neutral-400">
             Ready to find your perfect roommate?
           </motion.p>
         </motion.div>
@@ -140,19 +110,19 @@ export default function DashboardPage() {
           variants={staggerContainer}
           initial="hidden"
           animate="visible"
-          className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8"
         >
           {stats.map((stat, i) => (
             <motion.div key={i} variants={scaleIn}>
-              <Card className="border-0 shadow-lg bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl hover:shadow-xl transition-shadow">
+              <Card className="border border-neutral-200 dark:border-neutral-800 shadow-sm bg-white dark:bg-neutral-900 rounded-xl hover:shadow-md transition-shadow">
                 <CardContent className="p-6">
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white">
-                      <stat.icon className="w-6 h-6" />
+                    <div className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-800 dark:text-neutral-200">
+                      <stat.icon className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">{stat.label}</p>
-                      <p className="text-xl font-bold">{stat.value}</p>
+                      <p className="text-xs font-bold uppercase tracking-wider text-neutral-400">{stat.label}</p>
+                      <p className="text-lg font-bold text-black dark:text-white mt-0.5">{stat.value}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -168,34 +138,34 @@ export default function DashboardPage() {
           animate="visible"
           className="mb-8"
         >
-          <Card className="border-0 shadow-xl bg-gradient-to-br from-blue-500/10 to-purple-500/10 dark:from-blue-500/5 dark:to-purple-500/5 backdrop-blur-xl">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white">
-                  <UserIcon className="w-5 h-5" />
-                </div>
-                Your Profile
-              </CardTitle>
-              <CardDescription>Manage your account settings</CardDescription>
+          <Card className="border border-neutral-200 dark:border-neutral-800 shadow-md bg-white dark:bg-neutral-900 rounded-xl">
+            <CardHeader className="flex flex-row items-center gap-4 pb-4">
+              <div className="w-10 h-10 rounded-xl bg-black dark:bg-white flex items-center justify-center text-white dark:text-black">
+                <UserIcon className="w-5 h-5" />
+              </div>
+              <div>
+                <CardTitle className="text-lg font-bold text-black dark:text-white">Your Profile</CardTitle>
+                <CardDescription className="text-xs text-neutral-500">Manage your account settings</CardDescription>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 bg-white/50 dark:bg-gray-900/50 rounded-lg">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Email</p>
-                  <p className="font-medium">{user?.email}</p>
+                <div className="p-4 bg-neutral-50 dark:bg-neutral-950 border border-neutral-100 dark:border-neutral-900 rounded-lg">
+                  <p className="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1">Email</p>
+                  <p className="text-sm font-semibold">{user?.email}</p>
                 </div>
-                <div className="p-4 bg-white/50 dark:bg-gray-900/50 rounded-lg">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Verification Status</p>
-                  <div className="flex items-center gap-2">
+                <div className="p-4 bg-neutral-50 dark:bg-neutral-950 border border-neutral-100 dark:border-neutral-900 rounded-lg">
+                  <p className="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1">Verification Status</p>
+                  <div className="flex items-center gap-2 mt-0.5">
                     {user?.is_verified ? (
                       <>
-                        <Shield className="w-5 h-5 text-green-600" />
-                        <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">Verified</Badge>
+                        <Shield className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
+                        <Badge className="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700">Verified</Badge>
                       </>
                     ) : (
                       <>
-                        <Clock className="w-5 h-5 text-yellow-600" />
-                        <Badge className="bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">Pending</Badge>
+                        <Clock className="w-4 h-4 text-neutral-500" />
+                        <Badge className="bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">Pending</Badge>
                       </>
                     )}
                   </div>
@@ -203,12 +173,12 @@ export default function DashboardPage() {
               </div>
               <div className="flex gap-3 pt-2">
                 <Link href="/profile" className="flex-1">
-                  <Button variant="outline" className="w-full">
+                  <Button variant="outline" className="w-full h-11 border-neutral-300 dark:border-neutral-700 rounded-lg text-sm hover:bg-neutral-50 dark:hover:bg-neutral-800 font-semibold">
                     Edit Profile
                   </Button>
                 </Link>
                 <Link href="/preferences" className="flex-1">
-                  <Button className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
+                  <Button className="w-full h-11 bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-white font-bold rounded-lg shadow-sm">
                     Update Preferences
                   </Button>
                 </Link>
@@ -223,56 +193,28 @@ export default function DashboardPage() {
           initial="hidden"
           animate="visible"
         >
-          <motion.h2 variants={slideUp} className="text-2xl font-bold mb-4">
+          <motion.h2 variants={slideUp} className="text-xl font-bold tracking-tight mb-4">
             Quick Actions
           </motion.h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {quickActions.map((action, i) => (
               <motion.div key={i} variants={scaleIn}>
                 <Link href={action.href}>
                   <motion.div
-                    className={`h-full p-6 rounded-2xl border-2 border-transparent ${action.bgColor} hover:shadow-xl transition-all cursor-pointer group`}
-                    whileHover={{ y: -4, scale: 1.02 }}
+                    className="h-full p-6 rounded-2xl border border-neutral-200 dark:border-neutral-850 bg-white dark:bg-neutral-900 hover:border-neutral-400 dark:hover:border-neutral-600 shadow-sm hover:shadow-md transition-all cursor-pointer group"
+                    whileHover={{ y: -3 }}
                     whileTap={{ scale: 0.98 }}
                   >
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${action.color} flex items-center justify-center text-white mb-4 group-hover:scale-110 transition-transform`}>
-                      <action.icon className="w-6 h-6" />
+                    <div className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-800 dark:text-neutral-250 mb-4 group-hover:scale-105 transition-transform">
+                      <action.icon className="w-5 h-5" />
                     </div>
-                    <h3 className="font-semibold text-lg mb-2">{action.title}</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">{action.description}</p>
+                    <h3 className="font-bold text-base mb-1 text-black dark:text-white">{action.title}</h3>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">{action.description}</p>
                   </motion.div>
                 </Link>
               </motion.div>
             ))}
           </div>
-        </motion.div>
-
-        {/* Tips Section */}
-        <motion.div
-          variants={slideUp}
-          initial="hidden"
-          animate="visible"
-          transition={{ delay: 0.3 }}
-          className="mt-8"
-        >
-          <Card className="border-0 shadow-lg bg-gradient-to-r from-purple-500/10 to-pink-500/10 dark:from-purple-500/5 dark:to-pink-500/5 backdrop-blur-xl">
-            <CardContent className="p-6">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white flex-shrink-0">
-                  <Zap className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-lg mb-2">Pro Tip</h3>
-                  <p className="text-gray-600 dark:text-gray-400">
-                    Complete your preferences to get better roommate matches! The more information you provide, the higher your compatibility scores will be.
-                  </p>
-                  <Link href="/preferences" className="inline-flex items-center gap-2 mt-3 text-purple-600 dark:text-purple-400 font-medium hover:underline">
-                    Complete Preferences Now <UserPlus className="w-4 h-4" />
-                  </Link>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
         </motion.div>
       </main>
     </div>

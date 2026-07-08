@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { authApi } from '@/lib/api'
 import { setTokens } from '@/lib/auth'
-import { Mail, Lock, User, AlertCircle, Eye, EyeOff, CheckCircle, Circle } from 'lucide-react'
+import { Mail, Lock, User, AlertCircle, Eye, EyeOff, CheckCircle, Circle, House } from 'lucide-react'
 import { fadeIn, slideUp, staggerContainer } from '@/lib/animations'
 
 export default function RegisterPage() {
@@ -56,7 +56,7 @@ export default function RegisterPage() {
 
     try {
       // Step 1: Register
-      const registerResponse = await authApi.register({
+      await authApi.register({
         name: formData.name,
         email: formData.email,
         password: formData.password,
@@ -92,36 +92,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50 dark:from-gray-950 dark:via-gray-900 dark:to-blue-950/20 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Animated Background */}
-      <div className="absolute inset-0 -z-10 overflow-hidden">
-        <motion.div
-          className="absolute -top-40 -left-40 w-96 h-96 bg-blue-500/20 dark:bg-blue-500/10 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.3, 0.5, 0.3],
-          }}
-          transition={{
-            duration: 8,
-            repeat: Infinity,
-            ease: 'easeInOut'
-          }}
-        />
-        <motion.div
-          className="absolute -bottom-40 -right-40 w-96 h-96 bg-purple-500/20 dark:bg-purple-500/10 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.15, 1],
-            opacity: [0.3, 0.45, 0.3],
-          }}
-          transition={{
-            duration: 10,
-            repeat: Infinity,
-            ease: 'easeInOut',
-            delay: 1
-          }}
-        />
-      </div>
-
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center p-4 relative overflow-hidden text-neutral-900 dark:text-neutral-50">
       <motion.div
         className="w-full max-w-md"
         variants={staggerContainer}
@@ -131,27 +102,21 @@ export default function RegisterPage() {
         {/* Logo */}
         <motion.div variants={slideUp} className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-3 group">
-            <motion.div
-              className="text-5xl"
-              whileHover={{ rotate: [0, -15, 15, -15, 0] }}
-              transition={{ duration: 0.6 }}
-            >
-              🏠
-            </motion.div>
-            <h1 className="text-3xl font-bold">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-600 via-blue-600 to-pink-600 dark:from-purple-400 dark:via-blue-400 dark:to-pink-400">
-                Roomly
-              </span>
+            <div className="w-10 h-10 bg-black dark:bg-white rounded-lg flex items-center justify-center">
+              <House className="text-white dark:text-black w-5 h-5" />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-black dark:text-white">
+              Roomly
             </h1>
           </Link>
         </motion.div>
 
         {/* Register Card */}
         <motion.div variants={fadeIn}>
-          <Card className="border-0 shadow-2xl bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl">
+          <Card className="border border-neutral-250 dark:border-neutral-800 shadow-2xl dark:shadow-black/50 bg-white dark:bg-neutral-900 rounded-2xl">
             <CardHeader className="text-center space-y-2 pb-6">
-              <CardTitle className="text-2xl font-bold">Create Your Account</CardTitle>
-              <CardDescription className="text-base">
+              <CardTitle className="text-2xl font-bold text-black dark:text-white">Create Your Account</CardTitle>
+              <CardDescription className="text-sm text-neutral-500">
                 Join Roomly to find your perfect roommate
               </CardDescription>
             </CardHeader>
@@ -161,7 +126,7 @@ export default function RegisterPage() {
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="flex items-start gap-3 p-3 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-lg"
+                    className="flex items-start gap-3 p-3 bg-neutral-100 dark:bg-neutral-950 border border-neutral-250 dark:border-neutral-800 rounded-lg"
                   >
                     <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
                     <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
@@ -170,11 +135,11 @@ export default function RegisterPage() {
 
                 {/* Name Field */}
                 <div className="space-y-2">
-                  <Label htmlFor="name" className="text-sm font-medium">
+                  <Label htmlFor="name" className="text-xs font-bold uppercase tracking-wider text-neutral-500">
                     Full Name
                   </Label>
                   <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                     <Input
                       id="name"
                       name="name"
@@ -184,18 +149,18 @@ export default function RegisterPage() {
                       onChange={handleChange}
                       required
                       disabled={loading}
-                      className="pl-10 h-11"
+                      className="pl-10 h-11 border-neutral-300 dark:border-neutral-700 bg-transparent rounded-lg focus-visible:ring-1 focus-visible:ring-neutral-400 focus-visible:ring-offset-0"
                     />
                   </div>
                 </div>
 
                 {/* Email Field */}
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm font-medium">
+                  <Label htmlFor="email" className="text-xs font-bold uppercase tracking-wider text-neutral-500">
                     Email Address
                   </Label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                     <Input
                       id="email"
                       name="email"
@@ -205,18 +170,18 @@ export default function RegisterPage() {
                       onChange={handleChange}
                       required
                       disabled={loading}
-                      className="pl-10 h-11"
+                      className="pl-10 h-11 border-neutral-300 dark:border-neutral-700 bg-transparent rounded-lg focus-visible:ring-1 focus-visible:ring-neutral-400 focus-visible:ring-offset-0"
                     />
                   </div>
                 </div>
 
                 {/* Password Field */}
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-sm font-medium">
+                  <Label htmlFor="password" className="text-xs font-bold uppercase tracking-wider text-neutral-500">
                     Password
                   </Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                     <Input
                       id="password"
                       name="password"
@@ -227,14 +192,14 @@ export default function RegisterPage() {
                       required
                       disabled={loading}
                       minLength={8}
-                      className="pl-10 pr-10 h-11"
+                      className="pl-10 pr-10 h-11 border-neutral-300 dark:border-neutral-700 bg-transparent rounded-lg focus-visible:ring-1 focus-visible:ring-neutral-400 focus-visible:ring-offset-0"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-650 dark:hover:text-neutral-200"
                     >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
 
@@ -244,11 +209,11 @@ export default function RegisterPage() {
                       {passwordRequirements.map((req, idx) => (
                         <div key={idx} className="flex items-center gap-2 text-xs">
                           {req.check ? (
-                            <CheckCircle className="w-3.5 h-3.5 text-green-600" />
+                            <CheckCircle className="w-3.5 h-3.5 text-neutral-700 dark:text-neutral-300" />
                           ) : (
-                            <Circle className="w-3.5 h-3.5 text-gray-300" />
+                            <Circle className="w-3.5 h-3.5 text-neutral-300 dark:text-neutral-700" />
                           )}
-                          <span className={req.check ? 'text-green-600' : 'text-gray-400'}>
+                          <span className={req.check ? 'text-neutral-700 dark:text-neutral-300 font-medium' : 'text-neutral-400'}>
                             {req.label}
                           </span>
                         </div>
@@ -259,11 +224,11 @@ export default function RegisterPage() {
 
                 {/* Confirm Password Field */}
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword" className="text-sm font-medium">
+                  <Label htmlFor="confirmPassword" className="text-xs font-bold uppercase tracking-wider text-neutral-500">
                     Confirm Password
                   </Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                     <Input
                       id="confirmPassword"
                       name="confirmPassword"
@@ -273,14 +238,14 @@ export default function RegisterPage() {
                       onChange={handleChange}
                       required
                       disabled={loading}
-                      className="pl-10 pr-10 h-11"
+                      className="pl-10 pr-10 h-11 border-neutral-300 dark:border-neutral-700 bg-transparent rounded-lg focus-visible:ring-1 focus-visible:ring-neutral-400 focus-visible:ring-offset-0"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-650 dark:hover:text-neutral-200"
                     >
-                      {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
 
@@ -289,13 +254,13 @@ export default function RegisterPage() {
                     <div className="flex items-center gap-2 text-xs mt-1">
                       {formData.password === formData.confirmPassword ? (
                         <>
-                          <CheckCircle className="w-3.5 h-3.5 text-green-600" />
-                          <span className="text-green-600">Passwords match</span>
+                          <CheckCircle className="w-3.5 h-3.5 text-neutral-700 dark:text-neutral-300" />
+                          <span className="text-neutral-700 dark:text-neutral-300 font-medium">Passwords match</span>
                         </>
                       ) : (
                         <>
-                          <Circle className="w-3.5 h-3.5 text-gray-300" />
-                          <span className="text-gray-400">Passwords don't match</span>
+                          <Circle className="w-3.5 h-3.5 text-neutral-300 dark:text-neutral-700" />
+                          <span className="text-neutral-400">Passwords don't match</span>
                         </>
                       )}
                     </div>
@@ -308,49 +273,47 @@ export default function RegisterPage() {
                     type="checkbox"
                     id="terms"
                     required
-                    className="mt-1"
+                    className="mt-1 border-neutral-300 rounded dark:border-neutral-700 bg-transparent"
                   />
-                  <label htmlFor="terms" className="text-sm text-gray-600 dark:text-gray-400">
+                  <label htmlFor="terms" className="text-xs text-neutral-500">
                     I agree to the{' '}
-                    <Link href="/terms" className="text-blue-600 hover:underline">
+                    <Link href="/terms" className="text-black dark:text-white font-bold hover:underline">
                       Terms of Service
                     </Link>
                     {' '}and{' '}
-                    <Link href="/privacy" className="text-blue-600 hover:underline">
+                    <Link href="/privacy" className="text-black dark:text-white font-bold hover:underline">
                       Privacy Policy
                     </Link>
                   </label>
                 </div>
 
                 {/* Submit Button */}
-                <motion.div whileTap={{ scale: 0.98 }}>
-                  <Button
-                    type="submit"
-                    className="w-full h-11 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 shadow-lg shadow-purple-500/25"
-                    disabled={loading}
-                  >
-                    {loading ? (
-                      <span className="flex items-center gap-2">
-                        <motion.div
-                          className="w-4 h-4 border-2 border-white border-t-transparent rounded-full"
-                          animate={{ rotate: 360 }}
-                          transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                        />
-                        Creating account...
-                      </span>
-                    ) : (
-                      'Create Account'
-                    )}
-                  </Button>
-                </motion.div>
+                <Button
+                  type="submit"
+                  className="w-full h-11 bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-white font-bold rounded-lg transition-colors shadow-md"
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <span className="flex items-center gap-2 justify-center">
+                      <motion.div
+                        className="w-4 h-4 border-2 border-white dark:border-black border-t-transparent rounded-full"
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                      />
+                      Creating account...
+                    </span>
+                  ) : (
+                    'Create Account'
+                  )}
+                </Button>
 
                 {/* Divider */}
                 <div className="relative">
                   <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t border-gray-200 dark:border-gray-700" />
+                    <span className="w-full border-t border-neutral-200 dark:border-neutral-850" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-white dark:bg-gray-900 px-2 text-gray-500">
+                    <span className="bg-white dark:bg-neutral-900 px-2 text-neutral-400">
                       Already have an account?
                     </span>
                   </div>
@@ -358,11 +321,11 @@ export default function RegisterPage() {
 
                 {/* Login Link */}
                 <div className="text-center">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                  <p className="text-sm text-neutral-500">
                     Sign in to{' '}
                     <Link
                       href="/login"
-                      className="font-semibold text-purple-600 hover:text-purple-700 hover:underline"
+                      className="font-bold text-black dark:text-white hover:underline"
                     >
                       access your account
                     </Link>
@@ -376,17 +339,17 @@ export default function RegisterPage() {
         {/* Footer Links */}
         <motion.div
           variants={fadeIn}
-          className="mt-8 text-center text-sm text-gray-600 dark:text-gray-400"
+          className="mt-8 text-center text-xs text-neutral-400"
         >
-          <Link href="/privacy" className="hover:underline mx-2">
+          <Link href="/privacy" className="hover:text-black dark:hover:text-white transition-colors mx-2">
             Privacy
           </Link>
           <span>•</span>
-          <Link href="/terms" className="hover:underline mx-2">
+          <Link href="/terms" className="hover:text-black dark:hover:text-white transition-colors mx-2">
             Terms
           </Link>
           <span>•</span>
-          <Link href="/faq" className="hover:underline mx-2">
+          <Link href="/faq" className="hover:text-black dark:hover:text-white transition-colors mx-2">
             Help
           </Link>
         </motion.div>

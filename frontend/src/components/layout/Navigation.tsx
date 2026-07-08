@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button'
 import { isAuthenticated, clearTokens } from '@/lib/auth'
 import { useTheme } from '@/hooks/useTheme'
 import {
-  Home, Users, MessageCircle, Settings, User, LogOut,
-  Menu, X, Sun, Moon, Search
+  House, Users, MessageCircle, Settings, User, LogOut,
+  Menu, X, Sun, Moon, Search, Bell
 } from 'lucide-react'
 import { NotificationBell } from '@/components/NotificationBell'
 
@@ -32,19 +32,19 @@ export function Navigation() {
 
   const navItems = isAuth
     ? [
-        { href: '/dashboard', label: 'Dashboard', icon: Home },
+        { href: '/dashboard', label: 'Dashboard', icon: House },
         { href: '/discover', label: 'Discover', icon: Search },
         { href: '/connections', label: 'Connections', icon: Users },
         { href: '/chats', label: 'Messages', icon: MessageCircle },
       ]
     : [
-        { href: '/', label: 'Home', icon: Home },
+        { href: '/', label: 'Home', icon: House },
         { href: '/discover', label: 'Discover', icon: Search },
       ]
 
   return (
     <motion.header
-      className="sticky top-0 z-50 w-full border-b border-gray-200/50 dark:border-gray-800/50 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl"
+      className="sticky top-0 z-50 w-full border-b border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-neutral-950/90 backdrop-blur"
       initial={{ y: -100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
@@ -52,28 +52,22 @@ export function Navigation() {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <motion.div
-              className="text-3xl"
-              whileHover={{ rotate: [0, -15, 15, -15, 0] }}
-              transition={{ duration: 0.6 }}
-            >
-              🏠
-            </motion.div>
-            <h1 className="text-2xl font-bold">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 dark:from-blue-400 dark:via-purple-400 dark:to-pink-400">
-                Roomly
-              </span>
-            </h1>
+          <Link href="/" className="flex items-center gap-2 group">
+            <div className="w-8 h-8 bg-black dark:bg-white rounded-lg flex items-center justify-center">
+              <House className="text-white dark:text-black w-4 h-4" />
+            </div>
+            <span className="text-xl font-bold tracking-tight text-black dark:text-white">
+              Roomly
+            </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-2">
             {navItems.map((item) => (
               <Link key={item.href} href={item.href}>
                 <Button
                   variant="ghost"
-                  className="gap-2 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  className="gap-2 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900"
                 >
                   <item.icon className="w-4 h-4" />
                   {item.label}
@@ -85,18 +79,16 @@ export function Navigation() {
           {/* Right Section */}
           <div className="flex items-center gap-2">
             {/* Theme Toggle */}
-            <motion.button
-              onClick={toggleTheme}
-              className="p-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-300 hidden md:block"
-              whileTap={{ scale: 0.95 }}
-              whileHover={{ scale: 1.05, rotate: isDark ? 180 : 0 }}
-            >
-              {mounted ? (
-                isDark ? <Sun className="w-5 h-5 text-yellow-500" /> : <Moon className="w-5 h-5 text-blue-600" />
-              ) : (
-                <div className="w-5 h-5" />
-              )}
-            </motion.button>
+            {mounted && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleTheme}
+                className="w-9 h-9 rounded-md border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-900 hidden md:flex animate-none"
+              >
+                {isDark ? <Sun className="w-4 h-4 text-yellow-500" /> : <Moon className="w-4 h-4 text-neutral-600" />}
+              </Button>
+            )}
 
             {/* Notification Bell (authenticated) */}
             {isAuth && (
@@ -110,33 +102,33 @@ export function Navigation() {
               {isAuth ? (
                 <>
                   <Link href="/profile">
-                    <Button variant="ghost" size="icon" className="rounded-full">
-                      <User className="w-5 h-5" />
+                    <Button variant="ghost" size="icon" className="rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-900">
+                      <User className="w-4 h-4" />
                     </Button>
                   </Link>
-                  <Link href="/settings/blocks">
-                    <Button variant="ghost" size="icon" className="rounded-full">
-                      <Settings className="w-5 h-5" />
+                  <Link href="/settings">
+                    <Button variant="ghost" size="icon" className="rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-900">
+                      <Settings className="w-4 h-4" />
                     </Button>
                   </Link>
                   <Button
                     variant="ghost"
                     size="icon"
                     onClick={handleLogout}
-                    className="rounded-full"
+                    className="rounded-full text-red-650 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
                   >
-                    <LogOut className="w-5 h-5" />
+                    <LogOut className="w-4 h-4" />
                   </Button>
                 </>
               ) : (
                 <>
                   <Link href="/login">
-                    <Button variant="ghost" className="font-medium">
+                    <Button variant="ghost" className="font-semibold text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white">
                       Login
                     </Button>
                   </Link>
                   <Link href="/register">
-                    <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg shadow-blue-500/25">
+                    <Button className="bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-white font-bold rounded-lg shadow-sm">
                       Get Started
                     </Button>
                   </Link>
@@ -148,13 +140,13 @@ export function Navigation() {
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden rounded-full"
+              className="md:hidden rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-900"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
               {mobileMenuOpen ? (
-                <X className="w-6 h-6" />
+                <X className="w-5 h-5" />
               ) : (
-                <Menu className="w-6 h-6" />
+                <Menu className="w-5 h-5" />
               )}
             </Button>
           </div>
@@ -165,7 +157,7 @@ export function Navigation() {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
-            className="md:hidden border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950"
+            className="md:hidden border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -181,7 +173,7 @@ export function Navigation() {
                   >
                     <Button
                       variant="ghost"
-                      className="w-full justify-start gap-3"
+                      className="w-full justify-start gap-3 hover:bg-neutral-100 dark:hover:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
                     >
                       <item.icon className="w-5 h-5" />
                       {item.label}
@@ -191,30 +183,29 @@ export function Navigation() {
               </nav>
 
               <div className="flex items-center gap-2 mb-4">
-                <motion.button
-                  onClick={toggleTheme}
-                  className="p-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-300"
-                  whileTap={{ scale: 0.95 }}
-                >
-                  {mounted ? (
-                    isDark ? <Sun className="w-5 h-5 text-yellow-500" /> : <Moon className="w-5 h-5 text-blue-600" />
-                  ) : (
-                    <div className="w-5 h-5" />
-                  )}
-                </motion.button>
-                <span className="text-sm text-gray-600 dark:text-gray-400">Toggle Theme</span>
+                {mounted && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={toggleTheme}
+                    className="w-9 h-9 rounded-md border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-900 animate-none"
+                  >
+                    {isDark ? <Sun className="w-4 h-4 text-yellow-500" /> : <Moon className="w-4 h-4 text-neutral-650" />}
+                  </Button>
+                )}
+                <span className="text-xs text-neutral-500">Toggle Theme</span>
               </div>
 
               {isAuth ? (
                 <div className="flex flex-col gap-2">
                   <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="ghost" className="w-full justify-start gap-3">
+                    <Button variant="ghost" className="w-full justify-start gap-3 hover:bg-neutral-100 dark:hover:bg-neutral-900">
                       <User className="w-5 h-5" />
                       Profile
                     </Button>
                   </Link>
-                  <Link href="/settings/blocks" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="ghost" className="w-full justify-start gap-3">
+                  <Link href="/settings" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="ghost" className="w-full justify-start gap-3 hover:bg-neutral-100 dark:hover:bg-neutral-900">
                       <Settings className="w-5 h-5" />
                       Settings
                     </Button>
@@ -231,12 +222,12 @@ export function Navigation() {
               ) : (
                 <div className="flex flex-col gap-2">
                   <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="outline" className="w-full">
+                    <Button variant="outline" className="w-full border-neutral-300 dark:border-neutral-700">
                       Login
                     </Button>
                   </Link>
                   <Link href="/register" onClick={() => setMobileMenuOpen(false)}>
-                    <Button className="w-full bg-gradient-to-r from-blue-600 to-purple-600">
+                    <Button className="w-full bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-white font-bold rounded-lg shadow-sm">
                       Get Started
                     </Button>
                   </Link>

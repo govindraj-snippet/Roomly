@@ -551,28 +551,8 @@ export default function PreferencesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-purple-50 via-white to-blue-50 dark:from-gray-950 dark:via-gray-900 dark:to-blue-950/20">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-50">
       <Navigation />
-
-      {/* Animated Background */}
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <motion.div
-          className="absolute top-1/3 -right-40 w-96 h-96 bg-purple-500/10 dark:bg-purple-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.3, 0.5, 0.3],
-          }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className="absolute bottom-1/3 -left-40 w-96 h-96 bg-blue-500/10 dark:bg-blue-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.15, 1],
-            opacity: [0.3, 0.45, 0.3],
-          }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-        />
-      </div>
 
       <main className="container mx-auto px-4 py-8 relative z-10 max-w-3xl">
         {/* Header */}
@@ -584,15 +564,15 @@ export default function PreferencesPage() {
         >
           <motion.div variants={slideUp} className="flex items-center gap-4 mb-4">
             <Link href="/dashboard">
-              <Button variant="ghost" size="icon" className="rounded-full">
-                <ChevronLeft className="w-5 h-5" />
+              <Button variant="ghost" size="icon" className="rounded-full border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900">
+                <ChevronLeft className="w-4 h-4" />
               </Button>
             </Link>
             <div>
-              <h1 className="text-4xl md:text-5xl font-bold">
-                Your <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-600 via-blue-600 to-cyan-600 dark:from-purple-400 dark:via-blue-400 dark:to-cyan-400">Preferences</span>
+              <h1 className="text-3xl font-bold tracking-tight text-black dark:text-white mb-1">
+                Your Preferences
               </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
                 Help us find compatible roommates by sharing your lifestyle preferences
               </p>
             </div>
@@ -610,36 +590,35 @@ export default function PreferencesPage() {
               const StepIcon = step.icon
               const isCompleted = index < currentStep
               const isCurrent = index === currentStep
-              const isUpcoming = index > currentStep
 
               return (
                 <div key={index} className="flex items-center flex-1">
                   <div className="flex flex-col items-center">
                     <motion.div
-                      className={`w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all ${
+                      className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all ${
                         isCompleted
-                          ? 'bg-gradient-to-br from-green-500 to-emerald-500 border-transparent text-white'
+                          ? 'bg-black border-black text-white dark:bg-white dark:border-white dark:text-black'
                           : isCurrent
-                          ? `bg-gradient-to-br ${step.color} border-transparent text-white shadow-lg`
-                          : 'bg-gray-100 dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-500'
+                          ? 'bg-black border-black text-white dark:bg-white dark:border-white dark:text-black shadow-md'
+                          : 'bg-neutral-100 dark:bg-neutral-800 border-neutral-350 dark:border-neutral-700 text-neutral-400'
                       }`}
-                      whileHover={{ scale: 1.1 }}
+                      whileHover={{ scale: 1.05 }}
                     >
                       {isCompleted ? (
-                        <CheckCircle className="w-6 h-6" />
+                        <CheckCircle className="w-5 h-5" />
                       ) : (
-                        <StepIcon className="w-6 h-6" />
+                        <StepIcon className="w-5 h-5" />
                       )}
                     </motion.div>
-                    <p className={`text-xs mt-2 hidden sm:block ${
-                      isCurrent ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-500'
+                    <p className={`text-[10px] font-bold mt-2 hidden sm:block ${
+                      isCurrent ? 'text-black dark:text-white' : 'text-neutral-400'
                     }`}>
                       {step.title}
                     </p>
                   </div>
                   {index < STEPS.length - 1 && (
-                    <div className={`flex-1 h-1 mx-2 rounded-full ${
-                      isCompleted ? 'bg-gradient-to-r from-green-500 to-emerald-500' : 'bg-gray-200 dark:bg-gray-700'
+                    <div className={`flex-1 h-0.5 mx-2 rounded-full ${
+                      isCompleted ? 'bg-black dark:bg-white' : 'bg-neutral-200 dark:bg-neutral-800'
                     }`} />
                   )}
                 </div>
@@ -653,16 +632,16 @@ export default function PreferencesPage() {
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`mb-6 p-4 rounded-xl border flex items-center gap-3 ${
+            className={`mb-6 p-4 rounded-xl border flex items-center gap-3 text-xs font-semibold ${
               messageType === 'success'
-                ? 'bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800'
-                : 'bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800'
+                ? 'bg-neutral-100 dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200 border-neutral-200 dark:border-neutral-800'
+                : 'bg-red-50 dark:bg-red-955/20 text-red-655 dark:text-red-400 border-red-200 dark:border-red-800'
             }`}
           >
             {messageType === 'success' ? (
-              <CheckCircle className="w-5 h-5 flex-shrink-0" />
+              <CheckCircle className="w-4 h-4 flex-shrink-0 text-neutral-500" />
             ) : (
-              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
             )}
             {message}
           </motion.div>
@@ -678,10 +657,10 @@ export default function PreferencesPage() {
             transition={{ duration: 0.3 }}
             className="mb-6 text-center"
           >
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+            <h2 className="text-xl font-bold text-black dark:text-white mb-2">
               {STEPS[currentStep].title}
             </h2>
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
               {STEPS[currentStep].description}
             </p>
           </motion.div>
@@ -696,7 +675,7 @@ export default function PreferencesPage() {
             exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.3 }}
           >
-            <Card className="border-0 shadow-xl bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl">
+            <Card className="border border-neutral-200 dark:border-neutral-800 shadow-sm bg-white dark:bg-neutral-900 rounded-2xl">
               <CardContent className="p-6">
                 {renderStep()}
               </CardContent>
@@ -715,7 +694,7 @@ export default function PreferencesPage() {
             variant="outline"
             onClick={handlePrevious}
             disabled={currentStep === 0}
-            className="h-12 px-6"
+            className="h-11 px-6 border-neutral-350 dark:border-neutral-700 text-xs font-semibold rounded-lg hover:bg-neutral-50 dark:hover:bg-neutral-850"
           >
             <ChevronLeft className="w-4 h-4 mr-2" />
             Previous
@@ -725,12 +704,12 @@ export default function PreferencesPage() {
             <Button
               onClick={handleSave}
               disabled={loading}
-              className="h-12 px-8 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 shadow-lg"
+              className="h-11 px-8 bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-white font-bold rounded-lg shadow-sm"
             >
               {loading ? (
-                <span className="flex items-center gap-2">
+                <span className="flex items-center gap-2 justify-center">
                   <motion.div
-                    className="w-4 h-4 border-2 border-white border-t-transparent rounded-full"
+                    className="w-4 h-4 border-2 border-white dark:border-black border-t-transparent rounded-full"
                     animate={{ rotate: 360 }}
                     transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                   />
@@ -746,7 +725,7 @@ export default function PreferencesPage() {
           ) : (
             <Button
               onClick={handleNext}
-              className="h-12 px-8 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg"
+              className="h-11 px-8 bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-white font-bold rounded-lg shadow-sm"
             >
               Next
               <ChevronRight className="w-4 h-4 ml-2" />

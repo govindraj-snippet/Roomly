@@ -103,34 +103,27 @@ export default function ProfilePage() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (!file.type.startsWith('image/')) {
-      showMessage('Please select an image file', 'error')
-      return
-    }
-
     if (file.size > 5 * 1024 * 1024) {
-      showMessage('File too large. Maximum size is 5MB', 'error')
+      showMessage('File size must be less than 5MB', 'error')
       return
     }
 
     setUploading(true)
     setMessage('')
 
+    const fileData = new FormData()
+    fileData.append('file', file)
+
     try {
-      const formDataUpload = new FormData()
-      formDataUpload.append('file', file)
-
-      const response = await api.post('/api/users/avatar', formDataUpload, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+      const response = await api.post('/api/users/me/profile-image', fileData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
       })
-
-      setFormData(prev => ({
-        ...prev,
-        profile_image_url: response.data.profile_image_url
-      }))
-      showMessage('Avatar uploaded successfully!', 'success')
+      setFormData(prev => ({ ...prev, profile_image_url: response.data.profile_image_url }))
+      showMessage('Profile picture uploaded successfully!', 'success')
     } catch (error: any) {
-      showMessage(error.response?.data?.detail || 'Failed to upload avatar', 'error')
+      showMessage(error.response?.data?.detail || 'Failed to upload profile picture', 'error')
     } finally {
       setUploading(false)
     }
@@ -138,7 +131,7 @@ export default function ProfilePage() {
 
   if (initialLoading) {
     return (
-      <div className="min-h-screen">
+      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
         <Navigation />
         <LoadingState message="Loading your profile..." />
       </div>
@@ -146,28 +139,8 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 via-white to-purple-50 dark:from-gray-950 dark:via-gray-900 dark:to-purple-950/20">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-50">
       <Navigation />
-
-      {/* Animated Background */}
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <motion.div
-          className="absolute -top-40 -right-40 w-96 h-96 bg-blue-500/10 dark:bg-blue-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.3, 0.5, 0.3],
-          }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className="absolute -bottom-40 -left-40 w-96 h-96 bg-purple-500/10 dark:bg-purple-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.15, 1],
-            opacity: [0.3, 0.45, 0.3],
-          }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-        />
-      </div>
 
       <main className="container mx-auto px-4 py-8 relative z-10 max-w-4xl">
         {/* Header */}
@@ -179,15 +152,15 @@ export default function ProfilePage() {
         >
           <motion.div variants={slideUp} className="flex items-center gap-4 mb-4">
             <Link href="/dashboard">
-              <Button variant="ghost" size="icon" className="rounded-full">
-                <ArrowLeft className="w-5 h-5" />
+              <Button variant="ghost" size="icon" className="rounded-full border border-neutral-200 dark:border-neutral-850 hover:bg-neutral-100 dark:hover:bg-neutral-900">
+                <ArrowLeft className="w-4 h-4" />
               </Button>
             </Link>
             <div>
-              <h1 className="text-4xl md:text-5xl font-bold">
-                Edit <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 dark:from-blue-400 dark:via-purple-400 dark:to-pink-400">Profile</span>
+              <h1 className="text-3xl font-bold tracking-tight text-black dark:text-white mb-1">
+                Edit Profile
               </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">
+              <p className="text-xs text-neutral-550 dark:text-neutral-400">
                 Update your personal information and photo
               </p>
             </div>
@@ -199,16 +172,16 @@ export default function ProfilePage() {
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`mb-6 p-4 rounded-xl border flex items-center gap-3 ${
+            className={`mb-6 p-4 rounded-xl border flex items-center gap-3 text-xs font-semibold ${
               messageType === 'success'
-                ? 'bg-green-100 dark:bg-green-950/30 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800'
-                : 'bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800'
+                ? 'bg-neutral-150/50 dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200 border-neutral-250 dark:border-neutral-800'
+                : 'bg-red-50 dark:bg-red-955/20 text-red-650 dark:text-red-400 border-red-200 dark:border-red-800'
             }`}
           >
             {messageType === 'success' ? (
-              <CheckCircle className="w-5 h-5 flex-shrink-0" />
+              <CheckCircle className="w-4 h-4 flex-shrink-0 text-neutral-600 dark:text-neutral-400" />
             ) : (
-              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
             )}
             {message}
           </motion.div>
@@ -222,29 +195,25 @@ export default function ProfilePage() {
         >
           {/* Profile Image Card */}
           <motion.div variants={scaleIn}>
-            <Card className="border-0 shadow-xl bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl">
+            <Card className="border border-neutral-200 dark:border-neutral-800 shadow-sm bg-white dark:bg-neutral-900 rounded-2xl">
               <CardContent className="p-6">
                 <div className="flex flex-col md:flex-row items-center gap-6">
                   {/* Avatar */}
                   <motion.div
-                    className="relative"
-                    whileHover={{ scale: 1.05 }}
+                    className="relative shrink-0"
+                    whileHover={{ scale: 1.02 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <div className="w-32 h-32 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 p-1">
-                      <div className="w-full h-full rounded-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-                        {formData.profile_image_url ? (
-                          <img
-                            src={formData.profile_image_url}
-                            alt="Profile"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <User className="w-16 h-16 text-gray-400" />
-                          </div>
-                        )}
-                      </div>
+                    <div className="w-32 h-32 rounded-full border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center overflow-hidden">
+                      {formData.profile_image_url ? (
+                        <img
+                          src={formData.profile_image_url}
+                          alt="Profile"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <User className="w-12 h-12 text-neutral-450" />
+                      )}
                     </div>
                     {uploading && (
                       <motion.div
@@ -253,7 +222,7 @@ export default function ProfilePage() {
                         transition={{ duration: 1, repeat: Infinity }}
                       >
                         <motion.div
-                          className="w-8 h-8 border-2 border-white border-t-transparent rounded-full"
+                          className="w-6 h-6 border-2 border-white border-t-transparent rounded-full"
                           animate={{ rotate: 360 }}
                           transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                         />
@@ -263,11 +232,11 @@ export default function ProfilePage() {
 
                   {/* Upload Section */}
                   <div className="flex-1 text-center md:text-left">
-                    <h3 className="text-xl font-semibold mb-2">Profile Photo</h3>
-                    <p className="text-gray-600 dark:text-gray-400 mb-4 text-sm">
-                      Add a photo to help potential roommates recognize you. A good photo increases your match rate by 40%!
+                    <h3 className="text-lg font-bold text-black dark:text-white mb-2">Profile Photo</h3>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-4 max-w-md">
+                      Add a photo to help potential roommates recognize you. A good photo increases your match rate by 40%.
                     </p>
-                    <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-3">
                       <label className="cursor-pointer">
                         <input
                           type="file"
@@ -280,13 +249,13 @@ export default function ProfilePage() {
                           type="button"
                           variant="outline"
                           disabled={uploading}
-                          className="gap-2"
+                          className="gap-2 h-9 border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-xs font-semibold rounded-lg"
                         >
-                          <Camera className="w-4 h-4" />
+                          <Camera className="w-3.5 h-3.5" />
                           {uploading ? 'Uploading...' : 'Upload Photo'}
                         </Button>
                       </label>
-                      <p className="text-xs text-gray-500 flex items-center">
+                      <p className="text-[10px] text-neutral-400">
                         JPG, PNG, GIF, WebP (max 5MB)
                       </p>
                     </div>
@@ -298,76 +267,76 @@ export default function ProfilePage() {
 
           {/* Basic Information Card */}
           <motion.div variants={scaleIn}>
-            <Card className="border-0 shadow-xl bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl">
+            <Card className="border border-neutral-200 dark:border-neutral-800 shadow-sm bg-white dark:bg-neutral-900 rounded-2xl">
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white">
-                    <User className="w-5 h-5" />
+                  <div className="w-8 h-8 rounded-lg bg-black dark:bg-white flex items-center justify-center text-white dark:text-black shrink-0">
+                    <User className="w-4 h-4" />
                   </div>
                   Basic Information
                 </CardTitle>
-                <CardDescription>Your name and contact details</CardDescription>
+                <CardDescription className="text-xs text-neutral-500">Your name and contact details</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-5">
                 {/* Name */}
                 <div className="space-y-2">
-                  <Label htmlFor="name" className="text-sm font-medium">
+                  <Label htmlFor="name" className="text-xs font-bold uppercase tracking-wider text-neutral-500">
                     Full Name <span className="text-red-500">*</span>
                   </Label>
                   <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                     <Input
                       id="name"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       placeholder="Your full name"
-                      className="pl-10 h-11"
+                      className="pl-10 h-11 border-neutral-300 dark:border-neutral-700 bg-transparent rounded-lg focus-visible:ring-1 focus-visible:ring-neutral-400 focus-visible:ring-offset-0"
                     />
                   </div>
                 </div>
 
                 {/* Email (Read-only) */}
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm font-medium">
+                  <Label htmlFor="email" className="text-xs font-bold uppercase tracking-wider text-neutral-500">
                     Email Address
                   </Label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                     <Input
                       id="email"
                       value={user.email}
                       disabled
-                      className="pl-10 h-11 bg-gray-100 dark:bg-gray-800 cursor-not-allowed"
+                      className="pl-10 h-11 border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-950 text-neutral-500 cursor-not-allowed rounded-lg"
                     />
                   </div>
-                  <p className="text-xs text-gray-500">Email cannot be changed</p>
+                  <p className="text-[10px] text-neutral-400">Email cannot be changed</p>
                 </div>
 
                 {/* Phone */}
                 <div className="space-y-2">
-                  <Label htmlFor="phone" className="text-sm font-medium">
+                  <Label htmlFor="phone" className="text-xs font-bold uppercase tracking-wider text-neutral-500">
                     Phone Number
                   </Label>
                   <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                     <Input
                       id="phone"
                       type="tel"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       placeholder="+91 98765 43210"
-                      className="pl-10 h-11"
+                      className="pl-10 h-11 border-neutral-300 dark:border-neutral-700 bg-transparent rounded-lg focus-visible:ring-1 focus-visible:ring-neutral-400 focus-visible:ring-offset-0"
                     />
                   </div>
                 </div>
 
                 {/* Bio */}
                 <div className="space-y-2">
-                  <Label htmlFor="bio" className="text-sm font-medium">
+                  <Label htmlFor="bio" className="text-xs font-bold uppercase tracking-wider text-neutral-500">
                     About Me
                   </Label>
                   <div className="relative">
-                    <FileText className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                    <FileText className="absolute left-3 top-3.5 w-4 h-4 text-neutral-400" />
                     <Textarea
                       id="bio"
                       value={formData.bio}
@@ -375,10 +344,10 @@ export default function ProfilePage() {
                       placeholder="Tell potential roommates about yourself... Your hobbies, lifestyle, what makes you a great roommate!"
                       maxLength={500}
                       rows={4}
-                      className="pl-10 resize-none"
+                      className="pl-10 resize-none border-neutral-300 dark:border-neutral-700 bg-transparent rounded-lg focus-visible:ring-1 focus-visible:ring-neutral-400 focus-visible:ring-offset-0"
                     />
                   </div>
-                  <p className="text-xs text-gray-500 text-right">{formData.bio.length}/500 characters</p>
+                  <p className="text-[10px] text-neutral-400 text-right font-semibold">{formData.bio.length}/500 characters</p>
                 </div>
               </CardContent>
             </Card>
@@ -389,12 +358,12 @@ export default function ProfilePage() {
             <Button
               onClick={handleUpdate}
               disabled={loading}
-              className="flex-1 h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg"
+              className="flex-1 h-12 bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-white font-bold rounded-lg shadow-sm transition-colors"
             >
               {loading ? (
-                <span className="flex items-center gap-2">
+                <span className="flex items-center gap-2 justify-center">
                   <motion.div
-                    className="w-4 h-4 border-2 border-white border-t-transparent rounded-full"
+                    className="w-4 h-4 border-2 border-white dark:border-black border-t-transparent rounded-full"
                     animate={{ rotate: 360 }}
                     transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                   />
@@ -407,10 +376,10 @@ export default function ProfilePage() {
                 </>
               )}
             </Button>
-            <Link href="/preferences" className="flex-1 sm:flex-none">
+            <Link href="/preferences" className="flex-1">
               <Button
                 variant="outline"
-                className="w-full sm:w-auto h-12"
+                className="w-full h-12 border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-sm font-semibold rounded-lg"
               >
                 Edit Preferences
               </Button>

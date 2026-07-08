@@ -11,8 +11,7 @@ import { LoadingState } from '@/components/layout/LoadingState'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { fadeIn, slideUp, staggerContainer, scaleIn } from '@/lib/animations'
 import {
-  Bell, Check, Trash2, CheckCircle2, Sparkles,
-  Heart, MessageCircle, Users, AlertCircle
+  Bell, Check, Trash2, CheckCircle2, Heart, MessageCircle, Users, AlertCircle, Clock
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -27,11 +26,11 @@ interface Notification {
   action_url: string | null
 }
 
-const TYPE_CONFIG: Record<string, { label: string; icon: any; color: string }> = {
-  new_match: { label: 'New Match', icon: Heart, color: 'from-pink-500 to-rose-500' },
-  new_message: { label: 'New Message', icon: MessageCircle, color: 'from-blue-500 to-cyan-500' },
-  connection_request: { label: 'Connection Request', icon: Users, color: 'from-purple-500 to-indigo-500' },
-  system: { label: 'System', icon: Bell, color: 'from-gray-500 to-slate-500' }
+const TYPE_CONFIG: Record<string, { label: string; icon: any; bgColor: string; textColor: string }> = {
+  new_match: { label: 'New Match', icon: Heart, bgColor: 'bg-neutral-100 dark:bg-neutral-800', textColor: 'text-neutral-800 dark:text-neutral-200' },
+  new_message: { label: 'New Message', icon: MessageCircle, bgColor: 'bg-neutral-100 dark:bg-neutral-800', textColor: 'text-neutral-850 dark:text-neutral-250' },
+  connection_request: { label: 'Connection Request', icon: Users, bgColor: 'bg-black dark:bg-white', textColor: 'text-white dark:text-black' },
+  system: { label: 'System', icon: Bell, bgColor: 'bg-neutral-100 dark:bg-neutral-800', textColor: 'text-neutral-500' }
 }
 
 export default function NotificationsPage() {
@@ -111,28 +110,8 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-purple-50 via-white to-pink-50 dark:from-gray-950 dark:via-gray-900 dark:to-pink-950/20">
+    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-50">
       <Navigation />
-
-      {/* Animated Background */}
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <motion.div
-          className="absolute top-1/3 -right-40 w-96 h-96 bg-purple-500/10 dark:bg-purple-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.3, 0.5, 0.3],
-          }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className="absolute bottom-1/3 -left-40 w-96 h-96 bg-pink-500/10 dark:bg-pink-500/5 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.15, 1],
-            opacity: [0.3, 0.45, 0.3],
-          }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-        />
-      </div>
 
       <main className="container mx-auto px-4 py-8 relative z-10 max-w-4xl">
         {/* Header */}
@@ -143,10 +122,10 @@ export default function NotificationsPage() {
           animate="visible"
         >
           <motion.div variants={slideUp}>
-            <h1 className="text-4xl md:text-5xl font-bold mb-2">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-600 via-pink-600 to-rose-600 dark:from-purple-400 dark:via-pink-400 dark:to-rose-400">Notifications</span>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-black dark:text-white mb-2">
+              Notifications
             </h1>
-            <p className="text-lg text-gray-600 dark:text-gray-400">
+            <p className="text-sm text-neutral-500 dark:text-neutral-400">
               Stay updated with your matches and messages
             </p>
           </motion.div>
@@ -160,24 +139,25 @@ export default function NotificationsPage() {
         >
           <button
             onClick={() => setFilter('all')}
-            className={`px-5 py-2.5 rounded-xl font-medium transition-all ${
+            className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
               filter === 'all'
-                ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg'
-                : 'bg-white dark:bg-gray-800 text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700'
+                ? 'bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-white shadow-sm'
+                : 'bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800'
             }`}
           >
             All ({notifications.length})
           </button>
           <button
             onClick={() => setFilter('unread')}
-            className={`px-5 py-2.5 rounded-xl font-medium transition-all ${
+            className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors flex items-center gap-2 ${
               filter === 'unread'
-                ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg'
-                : 'bg-white dark:bg-gray-800 text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700'
+                ? 'bg-black hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 text-white shadow-sm'
+                : 'bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-50 dark:hover:bg-neutral-800'
             }`}
           >
-            Unread {unreadCount > 0 && (
-              <Badge className="ml-2 bg-red-500 text-white">{unreadCount}</Badge>
+            Unread
+            {unreadCount > 0 && (
+              <Badge className="bg-red-500 text-white font-bold text-[10px] py-0.5">{unreadCount}</Badge>
             )}
           </button>
 
@@ -186,9 +166,9 @@ export default function NotificationsPage() {
               <Button
                 variant="outline"
                 onClick={handleMarkAllAsRead}
-                className="gap-2"
+                className="gap-2 h-9 text-xs border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800"
               >
-                <CheckCircle2 className="w-4 h-4" />
+                <CheckCircle2 className="w-3.5 h-3.5" />
                 Mark all read
               </Button>
             )}
@@ -222,40 +202,36 @@ export default function NotificationsPage() {
 
               return (
                 <motion.div key={notification.id} variants={scaleIn}>
-                  <Card className={`border-0 shadow-lg hover:shadow-xl transition-all bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl ${
-                    !notification.is_read ? 'ring-2 ring-purple-500/30' : ''
+                  <Card className={`border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm hover:shadow-md transition-all ${
+                    !notification.is_read ? 'ring-1 ring-black dark:ring-white border-transparent' : ''
                   }`}>
                     <CardContent className="p-5">
                       <div className="flex items-start gap-4">
                         {/* Icon */}
-                        <motion.div
-                          className={`w-12 h-12 rounded-xl bg-gradient-to-br ${config.color} flex items-center justify-center text-white flex-shrink-0`}
-                          whileHover={{ scale: 1.05, rotate: 5 }}
-                          transition={{ duration: 0.2 }}
-                        >
-                          <Icon className="w-6 h-6" />
-                        </motion.div>
+                        <div className={`w-12 h-12 rounded-xl ${config.bgColor} ${config.textColor} flex items-center justify-center flex-shrink-0 border border-neutral-200 dark:border-neutral-800`}>
+                          <Icon className="w-5 h-5" />
+                        </div>
 
                         {/* Content */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1 flex-wrap">
-                            <h3 className={`font-semibold ${!notification.is_read ? 'text-purple-600 dark:text-purple-400' : ''}`}>
+                            <h3 className={`font-bold text-base ${!notification.is_read ? 'text-black dark:text-white' : 'text-neutral-700 dark:text-neutral-350'}`}>
                               {notification.title}
                             </h3>
-                            <Badge variant="outline" className="text-xs border-gray-300 dark:border-gray-700">
+                            <Badge className="bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-[10px] font-medium py-0.5 border border-neutral-200 dark:border-neutral-750">
                               {config.label}
                             </Badge>
                             {!notification.is_read && (
-                              <div className="w-2 h-2 rounded-full bg-purple-500" />
+                              <div className="w-1.5 h-1.5 rounded-full bg-black dark:bg-white" />
                             )}
                           </div>
                           {notification.body && (
-                            <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                            <p className="text-xs text-neutral-500 dark:text-neutral-450 mb-2 leading-relaxed">
                               {notification.body}
                             </p>
                           )}
-                          <p className="text-xs text-gray-400 flex items-center gap-1">
-                            <Bell className="w-3 h-3" />
+                          <p className="text-[10px] text-neutral-400 flex items-center gap-1 font-bold">
+                            <Clock className="w-3.5 h-3.5" />
                             {formatTime(notification.created_at)}
                           </p>
                         </div>
@@ -270,12 +246,13 @@ export default function NotificationsPage() {
                                   handleMarkAsRead(notification.id)
                                 }
                               }}
-                              className="text-sm text-purple-600 dark:text-purple-400 hover:underline font-medium px-3 py-1 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-950/20 transition-colors"
                             >
-                              View
+                              <Button size="sm" variant="ghost" className="h-8 text-xs font-bold hover:bg-neutral-100 dark:hover:bg-neutral-800">
+                                View
+                              </Button>
                             </Link>
                           ) : (
-                            <span className="w-12" />
+                            <div className="w-12" />
                           )}
                           {!notification.is_read && (
                             <Button
@@ -283,7 +260,7 @@ export default function NotificationsPage() {
                               variant="ghost"
                               onClick={() => handleMarkAsRead(notification.id)}
                               title="Mark as read"
-                              className="h-8 w-8 p-0 rounded-full"
+                              className="h-8 w-8 p-0 rounded-full border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                             >
                               <Check className="h-4 w-4" />
                             </Button>
@@ -293,7 +270,7 @@ export default function NotificationsPage() {
                             variant="ghost"
                             onClick={() => handleDelete(notification.id)}
                             title="Delete"
-                            className="h-8 w-8 p-0 rounded-full text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                            className="h-8 w-8 p-0 rounded-full text-red-650 hover:text-red-750 hover:bg-red-50 dark:hover:bg-red-950/20 border border-neutral-200 dark:border-neutral-800"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
