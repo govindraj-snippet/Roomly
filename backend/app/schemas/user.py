@@ -1,9 +1,9 @@
 """
 User schemas for request/response validation.
 """
-from datetime import datetime
+from datetime import datetime, date
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, computed_field
 
 
 class UserBase(BaseModel):
@@ -18,6 +18,7 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     """Schema for user registration."""
     password: str = Field(..., min_length=8, max_length=100)
+    date_of_birth: Optional[date] = Field(None, description="Used for age-based compatibility scoring")
 
 
 class UserUpdate(BaseModel):
@@ -26,6 +27,7 @@ class UserUpdate(BaseModel):
     phone: Optional[str] = Field(None, max_length=20)
     bio: Optional[str] = Field(None, max_length=500)
     profile_image_url: Optional[str] = Field(None, max_length=500)
+    date_of_birth: Optional[date] = Field(None, description="Used for age-based compatibility scoring")
 
 
 class UserInDB(UserBase):
@@ -33,10 +35,24 @@ class UserInDB(UserBase):
     id: str
     is_verified: bool
     is_active: bool
+    date_of_birth: Optional[date] = None
     created_at: datetime
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+    @computed_field  # type: ignore[misc]
+    @property
+    def age(self) -> Optional[int]:
+        """Age in years derived from date_of_birth."""
+        if self.date_of_birth is None:
+            return None
+        today = date.today()
+        years = today.year - self.date_of_birth.year
+        had_birthday = (today.month, today.day) >= (self.date_of_birth.month, self.date_of_birth.day)
+        if not had_birthday:
+            years -= 1
+        return years
 
 
 class UserResponse(UserInDB):

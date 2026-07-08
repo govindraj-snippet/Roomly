@@ -1,16 +1,39 @@
 """
 Pydantic schemas for User Preference operations.
 """
-from typing import Optional, List, Any
-from pydantic import BaseModel, Field, field_validator, field_serializer
+from typing import Optional, List, Any, Literal
+from pydantic import BaseModel, Field, field_validator, field_serializer, model_validator
+
+# Must stay in sync with app.models.preference.ALLOWED_SEARCH_RADII_KM
+SearchRadiusKm = Literal[1, 2, 5, 10]
 
 
 class PreferenceBase(BaseModel):
     """Base preference schema with common fields."""
 
-    # Location Preferences
+    # Location Preferences (search filters)
     preferred_city: Optional[str] = Field(None, max_length=100, description="Preferred city")
     preferred_areas: Optional[List[str]] = Field(None, description="Preferred areas within city")
+
+    # GPS Location (Distance - 25% of compatibility score)
+    current_address: Optional[str] = Field(
+        None, max_length=500, description="Full address selected via Google Places Autocomplete"
+    )
+    current_area: Optional[str] = Field(
+        None, max_length=150, description="Current locality/area"
+    )
+    current_city: Optional[str] = Field(
+        None, max_length=100, description="Current city derived from the selected place"
+    )
+    latitude: Optional[float] = Field(
+        None, ge=-90, le=90, description="Current location latitude"
+    )
+    longitude: Optional[float] = Field(
+        None, ge=-180, le=180, description="Current location longitude"
+    )
+    search_radius_km: Optional[SearchRadiusKm] = Field(
+        5, description="Radius to search for nearby roommates in km: 1, 2, 5, or 10"
+    )
 
     # Budget Preferences
     min_rent_budget: Optional[int] = Field(None, ge=0, description="Minimum rent budget")
@@ -105,6 +128,15 @@ class PreferenceBase(BaseModel):
         if v is not None and v not in ['never', 'rarely', 'occasionally', 'frequently', 'no_preference']:
             raise ValueError('guest_policy must be one of: never, rarely, occasionally, frequently, no_preference')
         return v
+
+    @model_validator(mode='after')
+    def validate_coordinates_pair(self) -> 'PreferenceBase':
+        """Latitude and longitude must be provided together, or not at all."""
+        has_lat = self.latitude is not None
+        has_lng = self.longitude is not None
+        if has_lat != has_lng:
+            raise ValueError('Both latitude and longitude must be provided together')
+        return self
 
 
 class PreferenceCreate(PreferenceBase):

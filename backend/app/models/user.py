@@ -1,11 +1,11 @@
 """
 User database model.
 """
-from datetime import datetime
+from datetime import datetime, date
 from typing import Optional
 from uuid import uuid4, UUID as PyUUID
 
-from sqlalchemy import String, Boolean, Text, DateTime
+from sqlalchemy import String, Boolean, Text, DateTime, Date
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -37,6 +37,9 @@ class User(Base, TimestampMixin):
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
+    # Date of birth (used for Age - 10% of compatibility score)
+    date_of_birth: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+
     # Email verification fields
     verification_token: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     verification_token_expires: Mapped[Optional[datetime]] = mapped_column(
@@ -51,6 +54,18 @@ class User(Base, TimestampMixin):
     # OAuth fields
     oauth_provider: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)  # 'google', etc.
     oauth_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)
+
+    @property
+    def age(self) -> Optional[int]:
+        """Compute age in years from date_of_birth, if available."""
+        if self.date_of_birth is None:
+            return None
+        today = date.today()
+        years = today.year - self.date_of_birth.year
+        had_birthday = (today.month, today.day) >= (self.date_of_birth.month, self.date_of_birth.day)
+        if not had_birthday:
+            years -= 1
+        return years
 
     def __repr__(self) -> str:
         return f"<User(id={self.id}, email={self.email}, name={self.name})>"
