@@ -18,6 +18,7 @@ class PreferenceBase(BaseModel):
 
     # Room Requirements
     room_type: Optional[str] = Field(None, max_length=50, description="Room type preference")
+    user_type: Optional[str] = Field(None, max_length=50, description="User intent: have_room or need_room")
 
     # Lifestyle Habits
     smoking_preference: Optional[str] = Field(
@@ -63,6 +64,12 @@ class PreferenceBase(BaseModel):
         description="Work pattern: wfh, office, student, freelance, other"
     )
 
+    preferred_state: Optional[str] = Field(None, max_length=100, description="Preferred state")
+    language_preference: Optional[str] = Field(None, max_length=100, description="Language preference")
+    gender_preference: Optional[str] = Field(None, max_length=50, description="Gender preference")
+    religion_preference: Optional[str] = Field(None, max_length=100, description="Religion preference")
+    pet_friendly: Optional[bool] = Field(True, description="Pet friendly")
+
     # Additional Notes
     additional_notes: Optional[str] = Field(None, description="Any additional preferences or notes")
 
@@ -72,6 +79,14 @@ class PreferenceBase(BaseModel):
         """Validate room_type values."""
         if v is not None and v not in ['private', 'shared', 'any']:
             raise ValueError('room_type must be one of: private, shared, any')
+        return v
+
+    @field_validator('user_type')
+    @classmethod
+    def validate_user_type(cls, v):
+        """Validate user_type values."""
+        if v is not None and v not in ['have_room', 'need_room']:
+            raise ValueError('user_type must be one of: have_room, need_room')
         return v
 
     @field_validator('smoking_preference')

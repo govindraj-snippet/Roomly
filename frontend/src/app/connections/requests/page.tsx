@@ -118,11 +118,6 @@ export default function IncomingRequestsPage() {
                 Requests ({requests.length})
               </Button>
             </Link>
-            <Link href="/connections/shortlists">
-              <Button variant="ghost" className="rounded-b-none text-neutral-500 hover:text-black dark:hover:text-white h-10 px-4">
-                Shortlists
-              </Button>
-            </Link>
           </div>
         </motion.div>
 

@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import settings
-from app.api import auth, users, preferences, matches, discovery, chat, search, safety, notifications
+from app.api import auth, users, preferences, matches, discovery, chat, safety, notifications
 from app.db.base import Base
 from app.core.redis import close_redis
 
@@ -87,7 +87,6 @@ app.include_router(preferences.router, prefix=settings.API_V1_PREFIX)
 app.include_router(matches.router, prefix=settings.API_V1_PREFIX)
 app.include_router(discovery.router, prefix=settings.API_V1_PREFIX)
 app.include_router(chat.router, prefix=settings.API_V1_PREFIX)
-app.include_router(search.router, prefix=settings.API_V1_PREFIX)
 app.include_router(safety.router, prefix=settings.API_V1_PREFIX)
 app.include_router(notifications.router, prefix=settings.API_V1_PREFIX)
 

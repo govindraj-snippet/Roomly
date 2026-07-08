@@ -60,6 +60,12 @@ class MatchingService:
                 'error': 'Cannot match user with themselves'
             })
 
+        # Skip if both users have rooms already (cannot share a roommate connection if both have rooms)
+        if getattr(user1_preferences, 'user_type', None) == 'have_room' and getattr(user2_preferences, 'user_type', None) == 'have_room':
+            return CompatibilityResult(score=0, factors={}, details={
+                'error': 'Both users already have their own rooms'
+            })
+
         # 1. Location Scoring (25 points)
         location_score, location_details = MatchingService._score_location(
             user1_preferences, user2_preferences

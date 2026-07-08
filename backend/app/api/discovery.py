@@ -179,65 +179,7 @@ async def connect_user(
     }
 
 
-@router.post("/shortlist")
-async def shortlist_user(
-    target_id: str,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-) -> Any:
-    """
-    Shortlist a user for later consideration.
-    """
-    if target_id == current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot shortlist yourself"
-        )
 
-    # Check if target user exists
-    result = await db.execute(
-        select(User).where(User.id == target_id)
-    )
-    target_user = result.scalar_one_or_none()
-
-    if not target_user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
-
-    # Check if action already exists
-    result = await db.execute(
-        select(DiscoveryAction).where(
-            DiscoveryAction.actor_id == current_user.id,
-            DiscoveryAction.target_id == target_id
-        )
-    )
-    existing_action = result.scalar_one_or_none()
-
-    if existing_action:
-        # Update existing action to shortlist
-        existing_action.action_type = "shortlist"
-        existing_action.action_at = datetime.utcnow()
-    else:
-        # Create new shortlist action
-        new_action = DiscoveryAction(
-            actor_id=current_user.id,
-            target_id=target_id,
-            action_type="shortlist"
-        )
-        db.add(new_action)
-
-    await db.commit()
-
-    return {
-        "message": "User shortlisted",
-        "action": {
-            "type": "shortlist",
-            "target_id": target_id,
-            "target_name": target_user.name
-        }
-    }
 
 
 @router.post("/pass")
@@ -496,43 +438,6 @@ async def request_chat(
     }
 
 
-@router.get("/my-shortlists")
-async def get_my_shortlists(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-) -> Any:
-    """
-    Get all users you've shortlisted.
-    """
-    result = await db.execute(
-        select(DiscoveryAction, User)
-        .join(User, DiscoveryAction.target_id == User.id)
-        .where(
-            DiscoveryAction.actor_id == current_user.id,
-            DiscoveryAction.action_type == "shortlist"
-        )
-        .order_by(DiscoveryAction.action_at.desc())
-    )
-
-    shortlists = result.all()
-
-    formatted = []
-    for action, user in shortlists:
-        formatted.append({
-            "user": {
-                "id": user.id,
-                "name": user.name,
-                "bio": user.bio,
-                "profile_image_url": user.profile_image_url
-            },
-            "shortlisted_at": action.action_at.isoformat()
-        })
-
-    return {
-        "shortlists": formatted,
-        "total": len(formatted)
-    }
-
 
 @router.get("/my-connections")
 async def get_my_connections(
@@ -700,4 +605,67 @@ async def get_incoming_requests(
     return {
         "requests": formatted,
         "total": len(formatted)
+    }
+
+
+@router.delete("/matches/{match_id}/remove")
+async def remove_roommate(
+    match_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Any:
+    """
+    Remove a roommate connection.
+
+    - Sets match status to 'removed' (preserves chat history for both users)
+    - Both users are removed from each other's connections list
+    - Neither user can send new messages in this match
+    - The removed user will no longer appear in Discover for the current user
+    """
+    result = await db.execute(
+        select(Match).where(Match.id == match_id)
+    )
+    match = result.scalar_one_or_none()
+
+    if not match:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Connection not found"
+        )
+
+    # Verify the requester is part of this match
+    if match.user1_id != current_user.id and match.user2_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not part of this connection"
+        )
+
+    # Only allow removing accepted connections
+    if match.status not in ("accepted",):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only active connections can be removed"
+        )
+
+    # Mark as removed — chat history is preserved, new messages blocked
+    match.status = "removed"
+    match.responded_at = datetime.utcnow()
+    match.responded_by = current_user.id
+
+    # Delete the discovery actions between them so they can match again in discover feed
+    from sqlalchemy import delete
+    await db.execute(
+        delete(DiscoveryAction).where(
+            or_(
+                and_(DiscoveryAction.actor_id == match.user1_id, DiscoveryAction.target_id == match.user2_id),
+                and_(DiscoveryAction.actor_id == match.user2_id, DiscoveryAction.target_id == match.user1_id)
+            )
+        )
+    )
+
+    await db.commit()
+
+    return {
+        "message": "Roommate removed. Your chat history is preserved but you can no longer message each other.",
+        "match_id": match_id
     }

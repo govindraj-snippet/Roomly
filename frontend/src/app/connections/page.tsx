@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { discoveryApi, safetyApi } from '@/lib/api'
+import { discoveryApi } from '@/lib/api'
 import Link from 'next/link'
 import { ReportModal } from '@/components/ReportModal'
 import { Navigation } from '@/components/layout/Navigation'
@@ -70,27 +70,29 @@ export default function ConnectionsPage() {
     }
   }
 
-  const handleBlock = async (targetId: string, targetName: string) => {
-    if (!confirm(`Block ${targetName}? This will remove them from your connections and they won't be able to message you.`)) {
+  const handleRemoveRoommate = async (matchId: string, targetName: string) => {
+    if (!confirm(`Remove ${targetName} as a roommate connection?\n\nYour chat history will be preserved, but you won't be able to message each other anymore.`)) {
       return
     }
 
-    setActionLoading(targetId)
+    setActionLoading(matchId)
+    setError('')
     setSuccessMessage('')
 
     try {
-      await safetyApi.blockUser(targetId)
-      setSuccessMessage(`${targetName} has been blocked`)
-      setTimeout(() => {
-        setConnections(connections.filter(c => c.user.id !== targetId))
-      }, 500)
+      await discoveryApi.removeRoommate(matchId)
+      // Immediately remove from local state (functional update avoids stale closure)
+      setConnections(prev => prev.filter(c => c.match.id !== matchId))
+      setSuccessMessage(`You've removed ${targetName} as a roommate connection`)
+      // Also reload from server after a beat to stay in sync
+      setTimeout(() => loadConnections(), 800)
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to block user')
+      setError(err.response?.data?.detail || 'Failed to remove connection. Please try again.')
     } finally {
       setActionLoading(null)
     }
 
-    setTimeout(() => setSuccessMessage(''), 3000)
+    setTimeout(() => setSuccessMessage(''), 4000)
   }
 
   const handleReport = (userId: string, userName: string) => {
@@ -168,11 +170,6 @@ export default function ConnectionsPage() {
                 {incomingCount > 0 && (
                   <Badge className="bg-black text-white dark:bg-white dark:text-black text-[10px] font-bold">{incomingCount}</Badge>
                 )}
-              </Button>
-            </Link>
-            <Link href="/connections/shortlists">
-              <Button variant="ghost" className="rounded-b-none text-neutral-500 hover:text-black dark:hover:text-white h-10 px-4">
-                Shortlists
               </Button>
             </Link>
           </div>
@@ -310,11 +307,12 @@ export default function ConnectionsPage() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="flex-1 h-9 text-neutral-500 hover:text-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800"
-                              onClick={() => handleBlock(connection.user.id, connection.user.name)}
-                              disabled={actionLoading === connection.user.id}
+                              className="flex-1 h-9 text-neutral-500 hover:text-black dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-[10px] font-bold gap-1"
+                              onClick={() => handleRemoveRoommate(connection.match.id, connection.user.name)}
+                              disabled={actionLoading === connection.match.id}
+                              title="Remove roommate connection"
                             >
-                              {actionLoading === connection.user.id ? (
+                              {actionLoading === connection.match.id ? (
                                 <motion.div
                                   className="w-4 h-4 border-2 border-neutral-600 border-t-transparent rounded-full"
                                   animate={{ rotate: 360 }}

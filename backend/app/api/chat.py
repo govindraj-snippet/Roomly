@@ -36,7 +36,7 @@ async def get_chat_matches(
                 Match.user1_id == current_user.id,
                 Match.user2_id == current_user.id
             ),
-            Match.status == "accepted"
+            Match.status.in_(["accepted", "removed"])  # Include removed — chat history preserved
         ).order_by(Match.matched_at.desc())
     )
 
@@ -78,7 +78,8 @@ async def get_chat_matches(
                 "match": {
                     "id": match.id,
                     "match_type": match.match_type,
-                    "compatibility_score": match.compatibility_score
+                    "compatibility_score": match.compatibility_score,
+                    "is_removed": match.status == "removed"  # Flag for frontend
                 },
                 "other_user": {
                     "id": other_user.id,
@@ -97,6 +98,7 @@ async def get_chat_matches(
         "matches": formatted,
         "total": len(formatted)
     }
+
 
 
 @router.get("/messages/{match_id}")

@@ -41,7 +41,6 @@ export default function DiscoverPage() {
   const [superMatchesLeft, setSuperMatchesLeft] = useState(2)
   const [activity, setActivity] = useState({
     connected: 8,
-    shortlisted: 14,
     passed: 23
   })
 
@@ -87,7 +86,7 @@ export default function DiscoverPage() {
     loadMatches()
   }
 
-  const handleAction = async (targetId: string, action: 'connect' | 'shortlist' | 'pass' | 'super') => {
+  const handleAction = async (targetId: string, action: 'connect' | 'pass' | 'super') => {
     setActionLoading(targetId)
     setSuccessMessage('')
 
@@ -97,10 +96,6 @@ export default function DiscoverPage() {
         case 'connect':
           response = await discoveryApi.connectUser(targetId)
           setActivity(prev => ({ ...prev, connected: prev.connected + 1 }))
-          break
-        case 'shortlist':
-          response = await discoveryApi.shortlistUser(targetId)
-          setActivity(prev => ({ ...prev, shortlisted: prev.shortlisted + 1 }))
           break
         case 'pass':
           response = await discoveryApi.passUser(targetId)
@@ -338,13 +333,6 @@ export default function DiscoverPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Bookmark className="text-neutral-400 w-4 h-4" />
-                    <span className="text-xs text-neutral-600 dark:text-neutral-400 font-medium">Shortlisted</span>
-                  </div>
-                  <span className="text-xs font-bold text-black dark:text-white bg-neutral-200/50 dark:bg-neutral-800 px-2 py-0.5 rounded-full">{activity.shortlisted}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
                     <X className="text-neutral-400 w-4 h-4" />
                     <span className="text-xs text-neutral-600 dark:text-neutral-400 font-medium">Passed</span>
                   </div>
@@ -461,7 +449,7 @@ export default function DiscoverPage() {
 
                       {/* Identity + Info Layer */}
                       <div className="flex flex-col gap-3 px-6 pt-3 pb-5 flex-1 min-h-0 bg-white dark:bg-neutral-900">
-                        {/* Name + Location + Bookmark Save */}
+                        {/* Name + Location */}
                         <div className="flex items-start justify-between">
                           <div>
                             <h2 className="text-xl font-bold text-black dark:text-white">
@@ -472,16 +460,6 @@ export default function DiscoverPage() {
                               {currentMatch.preferences.preferred_city || 'Unknown Location'}
                             </p>
                           </div>
-                          
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            disabled={actionLoading === currentMatch.user.id}
-                            onClick={() => handleAction(currentMatch.user.id, 'shortlist')}
-                            className="w-8 h-8 border border-neutral-200 dark:border-neutral-800 rounded-lg hover:bg-neutral-50 dark:hover:bg-neutral-800 shrink-0"
-                          >
-                            <Bookmark className="text-neutral-500 dark:text-neutral-400 w-4 h-4" />
-                          </Button>
                         </div>
 
                         {/* Bio */}
@@ -507,6 +485,11 @@ export default function DiscoverPage() {
                               )}
                               {currentMatch.preferences.room_type && (
                                 <span className="text-[10px] font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 px-2.5 py-1 rounded-full border border-neutral-200 dark:border-neutral-800">{currentMatch.preferences.room_type} Type</span>
+                              )}
+                              {currentMatch.preferences.user_type && (
+                                <span className="text-[10px] font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 px-2.5 py-1 rounded-full border border-neutral-200 dark:border-neutral-800">
+                                  {currentMatch.preferences.user_type === 'have_room' ? '🏠 Has Room' : '🔍 Needs Room'}
+                                </span>
                               )}
                             </>
                           )}
@@ -573,18 +556,6 @@ export default function DiscoverPage() {
                       <UserRoundCheck className="w-6 h-6" />
                     </Button>
                     <span className="text-[10px] text-neutral-700 dark:text-neutral-300 font-bold uppercase">Connect</span>
-                  </div>
-
-                  {/* Shortlist / Save */}
-                  <div className="flex flex-col items-center gap-1">
-                    <Button 
-                      disabled={actionLoading === currentMatch?.user.id}
-                      onClick={() => currentMatch && handleAction(currentMatch.user.id, 'shortlist')}
-                      className="w-10 h-10 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 rounded-full flex items-center justify-center hover:border-neutral-500 dark:hover:border-neutral-500 hover:bg-neutral-50 dark:hover:bg-neutral-800 shadow-sm text-neutral-500"
-                    >
-                      <Bookmark className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
-                    </Button>
-                    <span className="text-[10px] text-neutral-450 dark:text-neutral-500 font-bold uppercase">Save</span>
                   </div>
                 </div>
 
@@ -680,14 +651,6 @@ export default function DiscoverPage() {
                   <Sparkles className="w-3.5 h-3.5 text-neutral-500" /> Use Super Match
                 </Button>
                 
-                <Button 
-                  disabled={actionLoading === currentMatch.user.id}
-                  onClick={() => handleAction(currentMatch.user.id, 'shortlist')}
-                  variant="outline" 
-                  className="w-full flex items-center justify-center gap-2 border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 text-xs py-2 h-10 rounded-lg hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-all font-bold"
-                >
-                  <Bookmark className="w-3.5 h-3.5 text-neutral-500" /> Add to Shortlist
-                </Button>
               </div>
 
               {/* Report profile link */}

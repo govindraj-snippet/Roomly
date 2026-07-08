@@ -35,7 +35,7 @@ export function Navigation() {
         { href: '/dashboard', label: 'Dashboard', icon: House },
         { href: '/discover', label: 'Discover', icon: Search },
         { href: '/connections', label: 'Connections', icon: Users },
-        { href: '/chats', label: 'Messages', icon: MessageCircle },
+        { href: '/chats', label: 'Chats', icon: MessageCircle },
       ]
     : [
         { href: '/', label: 'Home', icon: House },

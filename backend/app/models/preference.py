@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import uuid4
 
-from sqlalchemy import String, Integer, Text, JSON
+from sqlalchemy import String, Integer, Text, JSON, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -58,6 +58,12 @@ class Preference(Base, TimestampMixin):
         nullable=True
     )  # 'private', 'shared', 'any'
 
+    # User intent type — core matching dimension
+    user_type: Mapped[Optional[str]] = mapped_column(
+        String(50),
+        nullable=True
+    )  # 'have_room' (I have a room, need roommate) | 'need_room' (need room + roommate)
+
     # Lifestyle Habits (Daily compatibility - 35% of compatibility score)
 
     # Smoking preference
@@ -101,6 +107,32 @@ class Preference(Base, TimestampMixin):
         String(50),
         nullable=True
     )  # 'wfh', 'office', 'student', 'freelance', 'other'
+
+    preferred_state: Mapped[Optional[str]] = mapped_column(
+        String(100),
+        nullable=True
+    )
+
+    language_preference: Mapped[Optional[str]] = mapped_column(
+        String(100),
+        nullable=True
+    )
+
+    gender_preference: Mapped[Optional[str]] = mapped_column(
+        String(50),
+        nullable=True
+    )
+
+    religion_preference: Mapped[Optional[str]] = mapped_column(
+        String(100),
+        nullable=True
+    )
+
+    pet_friendly: Mapped[Optional[bool]] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=True
+    )
 
     # Additional preferences
     additional_notes: Mapped[Optional[str]] = mapped_column(

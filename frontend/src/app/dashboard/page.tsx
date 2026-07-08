@@ -15,7 +15,7 @@ import { LoadingState } from '@/components/layout/LoadingState'
 import { fadeIn, slideUp, staggerContainer, scaleIn } from '@/lib/animations'
 import {
   Users, MessageCircle, MapPin, House,
-  Calendar, Clock, Shield, Search, User as UserIcon
+  Calendar, Clock, Shield, Search, User as UserIcon, Settings
 } from 'lucide-react'
 
 export default function DashboardPage() {
@@ -61,10 +61,10 @@ export default function DashboardPage() {
       href: '/discover',
     },
     {
-      title: 'Advanced Search',
-      description: 'Filter by specific preferences',
-      icon: MapPin,
-      href: '/search',
+      title: 'Account Settings',
+      description: 'Manage safety, blocks, & reports',
+      icon: Settings,
+      href: '/settings',
     },
     {
       title: 'My Connections',

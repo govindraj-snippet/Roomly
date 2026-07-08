@@ -17,6 +17,30 @@ from app.schemas.preference import PreferenceCreate, PreferenceUpdate, Preferenc
 router = APIRouter(prefix="/preferences", tags=["preferences"])
 
 
+@router.get("/user/{user_id}")
+async def get_user_preferences_public(
+    user_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Any:
+    """
+    Get another user's preferences (public view).
+    Used for viewing someone else's profile.
+    """
+    result = await db.execute(
+        select(Preference).where(Preference.user_id == user_id)
+    )
+    preferences = result.scalar_one_or_none()
+
+    if not preferences:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Preferences not found for this user."
+        )
+
+    return preferences
+
+
 @router.post("", response_model=PreferenceResponse, status_code=status.HTTP_201_CREATED)
 async def create_preferences(
     preferences_data: PreferenceCreate,

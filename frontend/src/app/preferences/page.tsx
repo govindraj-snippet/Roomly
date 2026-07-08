@@ -20,11 +20,13 @@ import {
 import Link from 'next/link'
 
 const EMPTY_PREFERENCES: PreferenceFormData = {
+  preferred_state: '',
   preferred_city: '',
   preferred_areas: [],
   min_rent_budget: 0,
   max_rent_budget: 0,
   room_type: 'any',
+  user_type: 'need_room',
   smoking_preference: 'no_preference',
   drinking_preference: 'no_preference',
   dietary_preference: 'any',
@@ -32,8 +34,17 @@ const EMPTY_PREFERENCES: PreferenceFormData = {
   guest_policy: 'no_preference',
   work_pattern: 'other',
   cleanliness_level: 3,
+  language_preference: 'English',
+  gender_preference: 'no_preference',
+  religion_preference: 'no_preference',
+  pet_friendly: true,
   additional_notes: ''
 }
+
+const USER_TYPES = [
+  { value: 'have_room', label: 'I have a room, need roommate', emoji: '🏠' },
+  { value: 'need_room', label: 'Need a roommate & room', emoji: '🔍' }
+]
 
 const STEPS = [
   {
@@ -306,7 +317,42 @@ export default function PreferencesPage() {
           <div className="space-y-6">
             <div>
               <Label className="text-sm font-medium mb-3 block">
-                Room Type <span className="text-red-500">*</span>
+                Room & Roommate Status <span className="text-red-500">*</span>
+              </Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {USER_TYPES.map((type) => (
+                  <motion.button
+                    key={type.value}
+                    type="button"
+                    onClick={() => updateField('user_type', type.value)}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className={`p-4 rounded-xl border-2 text-center transition-all ${
+                      preferences.user_type === type.value
+                        ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/20 shadow-lg'
+                        : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                    }`}
+                  >
+                    <div className="text-3xl mb-2">{type.emoji}</div>
+                    <div className="text-sm font-medium">{type.label}</div>
+                  </motion.button>
+                ))}
+              </div>
+              {validationErrors.user_type && (
+                <motion.p
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-sm text-red-500 mt-1 flex items-center gap-1"
+                >
+                  <AlertCircle className="w-4 h-4" />
+                  {validationErrors.user_type}
+                </motion.p>
+              )}
+            </div>
+
+            <div>
+              <Label className="text-sm font-medium mb-3 block">
+                Preferred Room Type <span className="text-red-500">*</span>
               </Label>
               <div className="grid grid-cols-3 gap-3">
                 {ROOM_TYPES.map((type) => (
@@ -327,6 +373,16 @@ export default function PreferencesPage() {
                   </motion.button>
                 ))}
               </div>
+              {validationErrors.room_type && (
+                <motion.p
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-sm text-red-500 mt-1 flex items-center gap-1"
+                >
+                  <AlertCircle className="w-4 h-4" />
+                  {validationErrors.room_type}
+                </motion.p>
+              )}
             </div>
 
             <div className="bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800 p-4 rounded-xl">
@@ -337,7 +393,7 @@ export default function PreferencesPage() {
                 <div>
                   <p className="font-semibold text-sm">💡 Why we ask this</p>
                   <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                    Room type affects privacy expectations and cost sharing arrangements.
+                    Room type affects privacy expectations and cost sharing. Status helps connect users with complementary needs.
                   </p>
                 </div>
               </div>

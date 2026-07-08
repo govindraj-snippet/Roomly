@@ -3,12 +3,14 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/hooks/useTheme'
+import { isAuthenticated } from '@/lib/auth'
 import {
   Moon, Sun, House, Bolt, Play, UserPlus, Star, X, Check,
   MessageSquare, UserRoundCheck, Bookmark, ArrowRight,
-  Settings, Info, Bell
+  Settings, Info, Bell, Shield
 } from 'lucide-react'
 import {
   fadeIn,
@@ -20,10 +22,14 @@ import {
 export default function HomePage() {
   const { isDark, toggleTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
+  const router = useRouter()
 
   useEffect(() => {
     setMounted(true)
-  }, [])
+    if (isAuthenticated()) {
+      router.push('/dashboard')
+    }
+  }, [router])
 
   return (
     <div className="w-full bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-50 min-h-screen">
@@ -222,7 +228,7 @@ export default function HomePage() {
             {[
               { step: '1', title: 'Create Your Profile', desc: 'Sign up and tell us about yourself — your name, bio, and profile photo.', icon: UserPlus },
               { step: '2', title: 'Set Preferences', desc: 'Define your budget, city, lifestyle habits, schedule, and dealbreakers.', icon: Settings },
-              { step: '3', title: 'Discover Matches', desc: 'Browse compatible profiles. Connect, shortlist, or pass on potential roommates.', icon: Star },
+              { step: '3', title: 'Discover Matches', desc: 'Browse compatible profiles. Connect or pass on potential roommates.', icon: Star },
               { step: '4', title: 'Chat & Decide', desc: 'When both connect, chat unlocks. Real-time messaging with read receipts.', icon: MessageSquare }
             ].map((item, idx) => (
               <motion.div 
@@ -257,7 +263,7 @@ export default function HomePage() {
             {[
               { title: 'Compatibility Algorithm', desc: 'Our matching engine scores compatibility on budget overlap, location, lifestyle habits, sleep schedules, and cleanliness preferences.', icon: Settings },
               { title: 'Super Match', desc: 'Send a high-priority signal to standout profiles. Super matches get surfaced first and notify the recipient immediately.', icon: Bolt },
-              { title: 'Shortlist & Revisit', desc: 'Save profiles to your private shortlist and revisit anytime. No notification is sent to the other person.', icon: Bookmark },
+              { title: 'Safety & Privacy', desc: 'Block profiles to instantly hide them, or file reports to keep our co-living community safe.', icon: Shield },
               { title: 'Real-Time Chat', desc: 'WebSocket-powered chat with typing indicators, read receipts, and unread counts — only available after mutual matching.', icon: MessageSquare },
               { title: 'Google OAuth', desc: 'Sign up or log in instantly with your Google account. No extra passwords needed.', icon: Star },
               { title: 'Advanced Discovery Filters', desc: 'Filter matches by city, budget range, move-in date, lifestyle tags, and more to zero in on the best fits.', icon: Info }
@@ -287,12 +293,11 @@ export default function HomePage() {
           <div className="flex flex-col gap-6">
             <p className="text-xs text-neutral-400 dark:text-neutral-500 uppercase tracking-widest font-semibold">Discovery</p>
             <h2 className="text-3xl font-bold text-black dark:text-white">Browse Profiles, Take Action</h2>
-            <p className="text-neutral-500 dark:text-neutral-400 text-sm leading-relaxed mb-4">Swipe through compatible profiles. Connect when you\'re interested, shortlist to revisit later, or pass to keep the feed fresh. Mutual connects unlock the chat.</p>
+            <p className="text-neutral-500 dark:text-neutral-400 text-sm leading-relaxed mb-4">Swipe through compatible profiles. Connect when you're interested, or pass to keep the feed fresh. Mutual connects unlock the chat.</p>
             
             <div className="flex flex-col gap-4">
               {[
                 { title: 'Connect', desc: 'Signal interest. If they connect back, you\'re matched and chat opens.', icon: UserRoundCheck, bg: 'bg-black dark:bg-white text-white dark:text-black' },
-                { title: 'Shortlist', desc: 'Save privately for later. Zero pressure, no notification sent.', icon: Bookmark, bg: 'bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300' },
                 { title: 'Pass', desc: 'Not a fit? Pass and they won\'t show up in your feed again.', icon: X, bg: 'bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300' }
               ].map((act, idx) => (
                 <div key={idx} className="flex items-start gap-3">
