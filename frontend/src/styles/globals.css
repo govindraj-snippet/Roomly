@@ -4,74 +4,74 @@
 
 @layer base {
   :root {
-    /* Modern Minimal - Light Mode */
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Emerald & Gold Obsidian - Light Mode */
+    --background: 160 15% 98%;
+    --foreground: 160 50% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 160 50% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 217 91% 60%; /* Refined blue */
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --popover-foreground: 160 50% 10%;
+    --primary: 162 72% 41%; /* Emerald #059669 */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 174 84% 31%; /* Teal #0D9488 */
+    --secondary-foreground: 0 0% 100%;
+    --muted: 160 10% 95%;
+    --muted-foreground: 160 15% 45%;
+    --accent: 32 95% 44%; /* Gold #D97706 */
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 217 91% 60%;
-    --radius: 0.5rem;
+    --destructive-foreground: 0 0% 100%;
+    --border: 160 15% 91%;
+    --input: 160 15% 91%;
+    --ring: 162 72% 41%;
+    --radius: 1.25rem;
 
-    /* Custom colors for Modern Minimal */
-    --gray-50: 250 0% 98%;
-    --gray-100: 250 0% 96%;
-    --gray-200: 250 0% 92%;
-    --gray-300: 250 0% 86%;
-    --gray-400: 250 0% 72%;
-    --gray-500: 250 0% 56%;
-    --gray-600: 250 0% 40%;
-    --gray-700: 250 0% 32%;
-    --gray-800: 250 0% 24%;
-    --gray-900: 250 0% 12%;
+    /* Custom grays for Emerald theme */
+    --gray-50: 160 15% 98%;
+    --gray-100: 160 15% 96%;
+    --gray-200: 160 15% 91%;
+    --gray-300: 160 10% 86%;
+    --gray-400: 160 10% 72%;
+    --gray-500: 160 10% 56%;
+    --gray-600: 160 10% 46%;
+    --gray-700: 160 40% 20%;
+    --gray-800: 160 40% 15%;
+    --gray-900: 160 50% 10%;
   }
 
   .dark {
-    /* Modern Minimal - Dark Mode */
-    --background: 250 0% 8%;
-    --foreground: 210 40% 98%;
-    --card: 250 0% 10%;
-    --card-foreground: 210 40% 98%;
-    --popover: 250 0% 10%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217 91% 70%; /* Brighter blue for dark mode */
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 250 0% 15%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 250 0% 15%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 250 0% 15%;
-    --accent-foreground: 210 40% 98%;
+    /* Emerald & Gold Obsidian - Dark Mode */
+    --background: 165 40% 4%; /* Deep obsidian dark green-black */
+    --foreground: 160 20% 98%;
+    --card: 165 30% 7%; /* Obsidian green card */
+    --card-foreground: 160 20% 98%;
+    --popover: 165 30% 7%;
+    --popover-foreground: 160 20% 98%;
+    --primary: 162 72% 48%;
+    --primary-foreground: 165 40% 4%;
+    --secondary: 174 84% 38%;
+    --secondary-foreground: 160 20% 98%;
+    --muted: 165 25% 10%;
+    --muted-foreground: 160 15% 65%;
+    --accent: 32 95% 50%;
+    --accent-foreground: 165 40% 4%;
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 250 0% 20%;
-    --input: 250 0% 20%;
-    --ring: 224.3 76.3% 48%;
+    --destructive-foreground: 160 20% 98%;
+    --border: 165 20% 13%;
+    --input: 165 20% 13%;
+    --ring: 162 72% 48%;
 
-    /* Custom colors for dark mode */
-    --gray-50: 250 0% 12%;
-    --gray-100: 250 0% 15%;
-    --gray-200: 250 0% 18%;
-    --gray-300: 250 0% 22%;
-    --gray-400: 250 0% 28%;
-    --gray-500: 250 0% 36%;
-    --gray-600: 250 0% 44%;
-    --gray-700: 250 0% 52%;
-    --gray-800: 250 0% 60%;
-    --gray-900: 250 0% 72%;
+    /* Custom grays for dark mode */
+    --gray-50: 165 30% 8%;
+    --gray-100: 165 30% 9%;
+    --gray-200: 165 30% 11%;
+    --gray-300: 165 25% 15%;
+    --gray-400: 165 20% 22%;
+    --gray-500: 160 15% 65%;
+    --gray-600: 160 10% 46%;
+    --gray-700: 160 20% 90%;
+    --gray-800: 160 20% 94%;
+    --gray-900: 160 20% 98%;
   }
 }
 

@@ -681,8 +681,8 @@ export default function PreferencesPage() {
             exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.3 }}
           >
-            <Card className="border-0 shadow-xl bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl">
-              <CardContent className="p-6">
+            <Card className="border border-gray-100 dark:border-gray-800/80 shadow-2xl bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl rounded-[24px] overflow-hidden">
+              <CardContent className="p-8">
                 {renderStep()}
               </CardContent>
             </Card>
