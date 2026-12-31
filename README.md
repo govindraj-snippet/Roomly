@@ -13,6 +13,20 @@ python3 -m uvicorn backend.server:app --host 127.0.0.1 --port 8000
 
 Open http://127.0.0.1:8000. The new instance starts empty. It stores accounts and messages in var/roomly.sqlite3 unless ROOMLY_DB specifies another path. Keep database files outside frontend/.
 
+## Brevo signup and password recovery
+
+In the project root create an ignored `.env` file. Set BREVO_API_KEY to a
+Brevo transactional API key, BREVO_SENDER_EMAIL to the verified sender address,
+and BREVO_SENDER_NAME to Roomly. Set ROOMLY_OTP_SECRET once using a random
+secret (generate with `python -c "import secrets; print(secrets.token_hex(32))"`).
+Keep all four settings on the server. Mail settings are read for each delivery. Restart for other settings. Leave production
+settings out of the local file. Use separate secrets in production.
+
+Sign up and Forgot password send a six-digit code, valid for five minutes
+with five guesses and a 60-second resend cooldown. Resending replaces the
+previous code. Resetting the password revokes existing sessions. Existing
+users continue to log in with a password only. Tests mock delivery.
+
 ## Verify
 
 ```sh
@@ -26,7 +40,7 @@ Tests use temporary databases. Browser tests require Chrome, Node 22+, curl and 
 ## Single VM without Docker
 
 Local development works without any environment variables. The application reads
-process variables at startup. It does not automatically load a .env file.
+process variables at startup. It also loads the root .env without overriding existing variables.
 For a production VM, use .env.example as a template for a systemd EnvironmentFile
 outside the checkout. Replace the example hostname and create the database
 directory on persistent storage, writable only by the service account.

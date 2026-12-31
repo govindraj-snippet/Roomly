@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import places
+from . import places, otp
 from .config import load_settings
 from .limits import RateLimiter
 from .migrations import migrate
@@ -103,8 +103,15 @@ def health():
     return {"status": "ok"}
 
 
-class Credentials(BaseModel):
+class Email(BaseModel):
     email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+class CodeRequest(Email):
+    purpose: Literal["signup", "reset"]
+
+
+class Credentials(Email):
+    code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
     password: str = Field(min_length=10, max_length=128)
 
 def digest(password, salt):
@@ -124,12 +131,20 @@ def account(db, request, complete=True):
         raise HTTPException(403,"Complete your profile first.")
     return row
 
+@app.post("/api/auth/code")
+def request_code(body: CodeRequest):
+    otp.issue(database, body.email.lower(), body.purpose)
+    return {"cooldown": otp.COOLDOWN}
+
+
 @app.post("/api/auth/{mode}")
-def auth(mode: Literal["signup","login"], body: Credentials, response: Response, request: Request):
-    email = body.email.strip().lower()
+def auth(mode: Literal["signup","login","reset"], body: Credentials, response: Response, request: Request):
+    email = body.email.lower()
+    if mode != "login" and not body.code:
+        raise HTTPException(422, "Enter the six-digit email code.")
     with database() as db:
         user = db.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
-    salt = user["password"].split(":")[0] if user else secrets.token_hex(16)
+    salt = user["password"].split(":")[0] if mode == "login" and user else secrets.token_hex(16)
     if not hash_slots.acquire(blocking=False):
         raise HTTPException(503, "Please try again shortly.", headers={"Retry-After": "2"})
     try:
@@ -140,13 +155,20 @@ def auth(mode: Literal["signup","login"], body: Credentials, response: Response,
         raise HTTPException(401,"Incorrect email or password.")
     key = secrets.token_urlsafe(32)
     with database(True) as db:
-        if mode == "signup":
-            try:
-                uid = db.execute("INSERT INTO users(email,password) VALUES(?,?)",(email,password)).lastrowid
-            except sqlite3.IntegrityError:
-                raise HTTPException(409,"Email already registered. Log in instead.")
-        else:
+        if mode == "login":
             uid = user["id"]
+            if not db.execute("SELECT 1 FROM users WHERE id=? AND password=?", (uid,password)).fetchone():
+                raise HTTPException(401, "Please log in again.")
+        elif not otp.consume(db, email, mode, body.code):
+            # Returning a response commits the failed-attempt counter.
+            return JSONResponse({"detail": "Invalid or expired code. Request a new code if needed."},
+                                status_code=400)
+        elif mode == "reset":
+            db.execute("UPDATE users SET password=? WHERE email=?", (password,email))
+            db.execute("DELETE FROM sessions WHERE uid=(SELECT id FROM users WHERE email=?)", (email,))
+            return {"reset": True}
+        else:
+            uid = db.execute("INSERT INTO users(email,password) VALUES(?,?)",(email,password)).lastrowid
         db.execute("DELETE FROM sessions WHERE expires<=? OR token=?", (time.time(),token(request)))
         db.execute("INSERT INTO sessions VALUES(?,?,?)",(hashlib.sha256(key.encode()).hexdigest(),uid,time.time()+604800))
     response.set_cookie("roomly",key,httponly=True,samesite="strict",max_age=604800,secure=settings.secure_cookie or request.url.scheme=="https")

@@ -5,6 +5,10 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     environment:
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-}
+      BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-Roomly}
+      ROOMLY_OTP_SECRET: ${ROOMLY_OTP_SECRET:-}
       ROOMLY_ENV: ${ROOMLY_ENV:-development}
       ROOMLY_DB: /app/var/roomly.sqlite3
       ROOMLY_API_PER_MINUTE: ${ROOMLY_API_PER_MINUTE:-180}

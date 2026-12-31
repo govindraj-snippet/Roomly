@@ -11,7 +11,58 @@ with patch.dict(os.environ, ROOMLY_DB=temp.name+"/test.sqlite3", ROOMLY_ENV="dev
                      ROOMLY_AUTH_PER_MINUTE="10", ROOMLY_API_PER_MINUTE="180"):
     from backend import server
 
+@patch.dict(os.environ, ROOMLY_OTP_SECRET="t"*32)
 class Workflow(unittest.TestCase):
+    def setUp(self):
+        server.limiter = server.RateLimiter()
+        self.mail = self.enterContext(patch.object(server.otp, "send"))
+
+    def test_password_reset(self):
+        c = TestClient(server.app, headers={"x-roomly":"1"})
+        data = dict(email="reset@example.org", password="original-pass")
+        def post(action, **fields):
+            return c.post("/api/auth/"+action, json={**data, **fields})
+        self.assertEqual(post("signup").status_code, 422)
+        self.assertEqual(post("code", purpose="signup").status_code, 200)
+        code = self.mail.call_args.args[2]
+        self.assertEqual(post("reset", code=code).status_code, 400)
+        self.assertEqual(post("signup", code=code).status_code, 200)
+        self.assertEqual(post("signup", code=code).status_code, 400)
+        self.assertEqual(post("code", purpose="reset").status_code, 200)
+        reset = self.mail.call_args.args[2]
+        self.assertEqual(post("reset", code=reset, password="changed-pass").status_code, 200)
+        self.assertEqual(c.get("/api/state").status_code, 401)
+        self.assertEqual(post("reset", code=reset).status_code, 400)
+        self.assertEqual(post("login").status_code, 401)
+        self.assertEqual(post("login", password="changed-pass").status_code, 200)
+        self.assertEqual(self.mail.call_count, 2)
+
+    def test_attempt_limit(self):
+        c = TestClient(server.app, headers={"x-roomly":"1"})
+        email = "limit@example.org"
+        def issue():
+            return c.post("/api/auth/code", json=dict(email=email,purpose="signup"))
+        self.assertEqual(issue().status_code, 200)
+        self.assertEqual(issue().status_code, 429)
+        code = self.mail.call_args.args[2]
+        wrong = "111111" if code != "111111" else "222222"
+        for value in [wrong]*5+[code]:
+            result = c.post("/api/auth/signup", json=dict(email=email,password="testing-pass",code=value))
+            self.assertEqual(result.status_code, 400)
+
+    def test_expiry_and_resend(self):
+        email = "expiry@example.org"
+        with patch.object(server.otp.secrets, "randbelow", side_effect=[1,2]):
+            server.otp.issue(server.database, email, "signup")
+            with server.database(True) as db:
+                db.execute("UPDATE email_codes SET issued=issued-61 WHERE email=?", (email,))
+            server.otp.issue(server.database, email, "signup")
+        with server.database(True) as db:
+            self.assertFalse(server.otp.consume(db,email,"signup","000001"))
+            db.execute("UPDATE email_codes SET issued=issued-301 WHERE email=?", (email,))
+            self.assertFalse(server.otp.consume(db,email,"signup","000002"))
+
+
     def test_cities(self):
         c=TestClient(server.app)
         directory=c.get("/api/locations").json()
@@ -30,7 +81,9 @@ class Workflow(unittest.TestCase):
     def test_privacy(self):
         def client(name):
             c=TestClient(server.app,headers={"x-roomly":"1"})
-            r=c.post("/api/auth/signup",json=dict(email=name+"@example.com",password="testing-only-123"))
+            email=name+"@example.com"
+            server.otp.issue(server.database,email,"signup")
+            r=c.post("/api/auth/signup",json=dict(email=email,password="testing-only-123",code=self.mail.call_args.args[2]))
             self.assertEqual(r.status_code,200,r.text)
             self.assertEqual(c.get("/api/state").json()["people"],[])
             self.assertEqual(c.post("/api/action/save",json={"peer":1}).status_code,403)

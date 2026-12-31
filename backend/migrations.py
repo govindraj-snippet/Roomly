@@ -23,6 +23,13 @@ MIGRATIONS = (
     CREATE INDEX IF NOT EXISTS links_receiver ON links(receiver);
     CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);
     """,
+    """
+    CREATE TABLE email_codes(
+        email TEXT NOT NULL, purpose TEXT NOT NULL, digest TEXT NOT NULL,
+        issued INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY(email,purpose));
+    CREATE INDEX codes_issued ON email_codes(issued);
+    """,
 )
 
 

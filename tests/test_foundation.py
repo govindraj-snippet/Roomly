@@ -23,6 +23,21 @@ class Foundation(unittest.TestCase):
                          ROOMLY_DB=str(self.path), ROOMLY_SECURE_COOKIE="1",
                          ROOMLY_AUTH_PER_MINUTE="2", ROOMLY_API_PER_MINUTE="20")
 
+    def test_brevo_delivery(self):
+        from backend import otp
+        import httpx
+        from fastapi import HTTPException
+        with patch.dict(os.environ, BREVO_API_KEY="test-key", BREVO_SENDER_EMAIL="test@example.org"), patch.object(otp.httpx, "post") as post:
+            otp.send("user@example.org", "signup", "002345")
+            self.assertEqual(post.call_args.kwargs["headers"]["api-key"], "test-key")
+            message = post.call_args.kwargs["json"]
+            self.assertIn("002345", message["textContent"])
+            self.assertEqual(message["to"], [{"email": "user@example.org"}])
+            post.side_effect = httpx.TimeoutException("timeout")
+            with self.assertRaises(HTTPException) as error:
+                otp.send("user@example.org", "reset", "002345")
+            self.assertEqual(error.exception.status_code, 503)
+
     def test_settings(self):
         self.assertFalse(load_settings({}).secure_cookie)
         self.assertTrue(load_settings(self.prod).secure_cookie)
@@ -69,6 +84,9 @@ class Foundation(unittest.TestCase):
         result = subprocess.run([sys.executable, "-c", """
 from fastapi.testclient import TestClient
 from backend import server
+from unittest.mock import patch
+import os
+os.environ['ROOMLY_OTP_SECRET'] = "t"*32
 c = TestClient(server.app, base_url='https://example.org')
 assert c.get('/docs').status_code == 404
 assert c.get('/', headers={'host':'bad.example'}).status_code == 400
@@ -81,7 +99,9 @@ c.headers['x-roomly']='1'
 bad = c.post('/api/auth/login',json={'password':'private'})
 assert bad.status_code == 422 and 'private' not in bad.text
 data = dict(email='demo@example.org',password='secret-value')
-r = c.post('/api/auth/signup',json=data)
+with patch.object(server.otp,'send') as mail:
+    server.otp.issue(server.database,data['email'],'signup')
+    r = c.post('/api/auth/signup',json=dict(**data,code=mail.call_args.args[2]))
 assert r.status_code == 200 and 'Secure' in r.headers['set-cookie']
 assert c.get('/api/state').status_code == 200
 r = c.post('/api/auth/login',json=data)

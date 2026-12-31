@@ -1,6 +1,6 @@
 "use strict"
 let genders=[],matchOptions={},priorities={}
-let member=null, accountId, busy=false, snapshot='', signup=false
+let member=null, accountId, busy=false, snapshot='', authMode='login', resendTimer
 const localTime = value => new Date(value.replace(' ','T')).toLocaleString([], {dateStyle:'short',timeStyle:'short'})
 async function api(path,body){
   const res=await fetch('/api/'+path,body===undefined?{}:{
@@ -58,19 +58,64 @@ function authPage(showHome=true){
   people.length=0
   dialog.close()
   window.scrollTo(0,0)
-  if(showHome){signup=false;app.innerHTML=landing();return}
-  document.title='Roomly — '+(signup?'Sign up':'Log in')
+  clearInterval(resendTimer)
+  if(showHome){authMode='login';app.innerHTML=landing();return}
+  const login=authMode==='login', reset=authMode==='reset'
+  const title=login?'Welcome back':reset?'Reset your password':'Create your account'
+  document.title='Roomly | '+title
   app.innerHTML=`<main id="main" class="entry"><div class="entry-inner">
-    ${logo(true)}<button class="front-back" data-act="welcome">← Home</button><h1>${signup?'Create your account':'Welcome back'}</h1>
-    <p class="muted">${signup?'Find someone who shares your idea of home.':'Log in to discover roommates and check your chats.'}</p>
+    ${logo(true)}<button class="front-back" data-act="welcome">&larr; Home</button><h1>${title}</h1>
+    <p class="muted" id="auth-note" role="status">${login?'Log in to discover roommates and check your chats.':reset?'Enter your account email to request a reset code.':'Verify your email once. After that, log in with your password.'}</p>
     <form id="credentials" class="stack">
       <label class="field">Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
-      <label class="field">Password<input name="password" type="password" autocomplete="${signup?'new':'current'}-password" required minlength="10" maxlength="128" placeholder="At least 10 characters"></label>
+      ${login?passwordField(true):''}
       <p id="account-error" role="alert" class="error" hidden></p>
-      <button class="btn burgundy">${signup?'Sign up':'Log in'}</button>
+      <button class="btn burgundy" type="submit">${login?'Log in':'Send code'}</button>
     </form>
-    <p>${signup?'Already registered?':'New to Roomly?'} <button class="link-button" data-act="switch">${signup?'Log in':'Sign up'}</button></p>
+    ${login?'<p><button class="link-button" data-act="forgot">Forgot password?</button></p>':''}
+    <p>${login?'New to Roomly?':'Already registered?'} <button class="link-button" data-act="switch">${login?'Sign up':'Log in'}</button></p>
   </div></main>`
+}
+function passwordField(login){
+  return `<label class="field">${login?'Password':'New password'}<input name="password" type="password" autocomplete="${login?'current':'new'}-password" required minlength="10" maxlength="128" placeholder="At least 10 characters"></label>`
+}
+async function sendCode(form){
+  const email=form.elements.email
+  const button=form.elements.code?form.querySelector('[data-act=resend]'):form.querySelector('[type=submit]')
+  const label=button.textContent
+  button.disabled=true
+  button.textContent='Sending...'
+  email.readOnly=true
+  form.querySelector('#account-error').hidden=true
+  let result
+  try{result=await api('auth/code',{email:email.value,purpose:authMode})}
+  catch(error){
+    if(!form.elements.code)email.readOnly=false
+    throw error
+  }finally{button.disabled=false;button.textContent=label}
+  const reset=authMode==='reset'
+  document.getElementById('auth-note').textContent=reset?
+    'If this email is registered, check your inbox for a code. It expires in 5 minutes.':
+    'Check your inbox for a code valid for 5 minutes. Already registered? Log in instead.'
+  if(!form.elements.code){
+    form.querySelector('#account-error').insertAdjacentHTML('beforebegin',`
+      <label class="field">Email code<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" required></label>
+      ${passwordField(false)}`)
+    form.querySelector('[type=submit]').textContent=reset?'Reset password':'Verify and sign up'
+    form.insertAdjacentHTML('afterend','<p class="row wrap"><button class="link-button" data-act="resend">Resend code</button><button class="link-button" data-act="edit-email">Change email</button></p>')
+  }else say('Check your inbox for the latest code.')
+  form.elements.code.value=''
+  form.elements.code.focus()
+  const resend=document.querySelector('[data-act=resend]')
+  const until=Date.now()+result.cooldown*1000
+  function countdown(){
+    const left=Math.ceil((until-Date.now())/1000)
+    resend.disabled=left>0
+    resend.textContent=left>0?'Resend in '+left+'s':'Resend code'
+    if(left<=0)clearInterval(resendTimer)
+  }
+  resendTimer=setInterval(countdown,1000)
+  countdown()
 }
 function editor(m=member||{}){
   const q=m.pref||state.pref
@@ -177,13 +222,15 @@ async function savePreferences(){
 }
 async function dispatch(a,id){
   if(a==='welcome')return authPage()
-  if(a==='login'||a==='switch'){
-    signup=a==='switch'&&!signup
+  if(a==='resend')return sendCode(document.getElementById('credentials'))
+  if(a==='edit-email')return authPage(false)
+  if(a==='login'||a==='switch'||a==='forgot'){
+    authMode=a==='forgot'?'reset':a==='switch'&&authMode==='login'?'signup':'login'
     authPage(false)
     document.querySelector('#credentials input').focus({preventScroll:true})
     return
   }
-  if(a==='logout'){await api('logout',{});signup=false;history.replaceState(null,'','#');return authPage(false)}
+  if(a==='logout'){await api('logout',{});authMode='login';history.replaceState(null,'','#');return authPage(false)}
   if(a==='locate'||a==='clear-location')return locate(a==='clear-location')
   if(!member)return
   if(a==='reset-preferences'){
@@ -214,7 +261,15 @@ document.addEventListener('submit',e=>{
   const data=Object.fromEntries(new FormData(f))
   perform(async()=>{
     if(f.id==='credentials'){
-      await api('auth/'+(signup?'signup':'login'),data)
+      if(authMode!=='login'&&!f.elements.code)return sendCode(f)
+      await api('auth/'+authMode,data)
+      if(authMode==='reset'){
+        authMode='login'
+        authPage(false)
+        document.querySelector('#credentials [name=email]').value=data.email
+        document.getElementById('auth-note').textContent='Password updated. Log in with your new password.'
+        return
+      }
       return refresh(true)
     }
     if(f.id==='enroll'){

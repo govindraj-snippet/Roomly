@@ -2,7 +2,7 @@
 const {spawn}=require('node:child_process')
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path')
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'roomly-chrome-'))
-const chrome=spawn('google-chrome',['--headless','--remote-debugging-port=0','--user-data-dir='+dir,'--disable-background-networking','--no-first-run','about:blank'])
+const chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless','--remote-debugging-port=0','--user-data-dir='+dir,'--disable-background-networking','--no-first-run','about:blank'])
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 async function run(){
  const portFile=path.join(dir,'DevToolsActivePort')
@@ -49,7 +49,10 @@ async function run(){
  const password='temporary-12345'
  async function register(name){
    await click('[data-act=switch]')
-   await fill({email:name+'@example.com',password})
+   await fill({email:name+'@example.com'})
+   await click('#credentials button')
+   await wait('[name=code]')
+   await fill({code:fs.readFileSync(process.env.ROOMLY_TEST_MAIL,'utf8'),password})
    await click('#credentials button')
    await wait('#enroll')
    await fill({name,area:'Domlur',bio:'Love to cook.',ask:'Shared meals?'})
@@ -121,7 +124,15 @@ async function run(){
  await click('[data-act=nav][data-id=home]')
  await click('[data-act=decide]')
  await logout()
- await fill({email:'Priya@example.com',password})
+ await click('[data-act=forgot]')
+ await fill({email:'Priya@example.com'})
+ await click('#credentials button')
+ await wait('[name=code]')
+ const changed='changed-password-123'
+ await fill({code:fs.readFileSync(process.env.ROOMLY_TEST_MAIL,'utf8'),password:changed})
+ await click('#credentials button')
+ await wait('[data-act=forgot]')
+ await fill({email:'Priya@example.com',password:changed})
  await click('#credentials button')
  await click('.request-bell')
  await click('[data-act=decline]')

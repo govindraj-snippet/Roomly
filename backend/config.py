@@ -3,7 +3,14 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import dotenv_values
+
 BASE = Path(__file__).resolve().parents[1]
+
+
+def file_settings():
+    return {k: v for k, v in dotenv_values(BASE / ".env", interpolate=False).items()
+            if v is not None}
 
 
 @dataclass(frozen=True)
@@ -17,7 +24,8 @@ class Settings:
 
 
 def load_settings(env=None):
-    env = os.environ if env is None else env
+    if env is None:
+        env = {**file_settings(), **os.environ}
     mode = env.get("ROOMLY_ENV", "development")
     if mode not in ("development", "production"):
         raise ValueError("Invalid ROOMLY_ENV")
