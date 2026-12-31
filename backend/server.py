@@ -2,26 +2,41 @@
 import hashlib
 import hmac
 import json
-import os
+import logging
 import re
 import secrets
 import sqlite3
 import time
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
+from threading import BoundedSemaphore
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ConfigDict, field_validator
-from . import places
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import places
+from .config import load_settings
+from .limits import RateLimiter
+from .migrations import migrate
+
 ROOT = Path(__file__).resolve().parents[1] / "frontend"
-DB = os.getenv("ROOMLY_DB", str(ROOT.parent / "var" / "roomly.sqlite3"))
-app = FastAPI(title="Roomly")
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=os.getenv("ROOMLY_HOSTS", "localhost,127.0.0.1,testserver").split(","))
+settings = load_settings()
+DB = settings.database
+migrate(DB)
+limiter = RateLimiter()
+hash_slots = BoundedSemaphore(2)
+logger = logging.getLogger("roomly.requests")
+if not logger.handlers:
+    logger.addHandler(logging.StreamHandler())
+logger.setLevel(logging.INFO)
+logger.propagate = False
+app = FastAPI(title="Roomly", openapi_url=None if settings.production else "/openapi.json")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.hosts)
 app.mount("/assets", StaticFiles(directory=ROOT / "assets"))
 
 @contextmanager
@@ -35,30 +50,58 @@ def database(write=False):
     finally:
         db.close()
 
-with database() as db:
-    db.executescript("""
-    PRAGMA journal_mode=WAL;
-    CREATE TABLE IF NOT EXISTS users(
-      id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,password TEXT NOT NULL,
-      profile TEXT, visible INTEGER DEFAULT 1, alerts INTEGER DEFAULT 1);
-    CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, uid INTEGER, expires INTEGER);
-    CREATE TABLE IF NOT EXISTS marks(uid INTEGER, peer INTEGER, kind TEXT, PRIMARY KEY(uid,peer,kind));
-    CREATE TABLE IF NOT EXISTS links(sender INTEGER, receiver INTEGER, status TEXT);
-    CREATE UNIQUE INDEX IF NOT EXISTS pair ON links(min(sender,receiver),max(sender,receiver));
-    CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,sender INTEGER,receiver INTEGER,
-      body TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
-    CREATE TABLE IF NOT EXISTS reports(uid INTEGER,peer INTEGER,reason TEXT,
-      created TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(uid,peer));
-    """)
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    # Default validation responses can echo credentials.
+    return JSONResponse({"detail": "Check your entries and try again."}, status_code=422)
+
+
+def reject(request):
+    if request.method == "POST" and request.headers.get("x-roomly") != "1":
+        return JSONResponse({"detail": "Forbidden"}, status_code=403)
+    if request.url.path.startswith("/api/"):
+        ip = request.client.host if request.client else "unknown"
+        delay = limiter.retry_after(("api", ip), settings.api_limit)
+        if not delay and request.url.path.startswith("/api/auth/"):
+            delay = limiter.retry_after(("auth", ip), settings.auth_limit)
+        if delay:
+            return JSONResponse({"detail": "Too many requests. Try again shortly."},
+                                status_code=429, headers={"Retry-After": str(delay)})
+
 
 @app.middleware("http")
 async def headers(request: Request, call_next):
-    if request.method == "POST" and request.headers.get("x-roomly") != "1":
-        return Response(status_code=403)
-    response = await call_next(request)
+    started = time.monotonic()
+    request_id = secrets.token_hex(12)
+    event = {}
+    try:
+        response = reject(request) or await call_next(request)
+    except Exception as exc:
+        event["error_type"] = type(exc).__name__
+        response = JSONResponse({"detail": "Internal server error"}, status_code=500)
+    route = getattr(request.scope.get("route"), "path", "unmatched")
+    status = response.status_code
+    logger.info(json.dumps(dict(event, severity="ERROR" if status >= 500 else "INFO",
+        request_id=request_id, method=request.method, route=route, status=status,
+        duration_ms=round((time.monotonic()-started)*1000, 2))))
+    response.headers["X-Request-ID"] = request_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if settings.production:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     response.headers["Cache-Control"] = "no-store"
     response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'"
     return response
+
+@app.get("/healthz")
+def health():
+    try:
+        with closing(sqlite3.connect(DB.as_uri() + "?mode=ro", uri=True, timeout=1)) as db:
+            db.execute("SELECT id FROM users LIMIT 1").fetchone()
+    except sqlite3.Error:
+        return JSONResponse({"status": "unavailable"}, status_code=503)
+    return {"status": "ok"}
+
 
 class Credentials(BaseModel):
     email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -87,7 +130,12 @@ def auth(mode: Literal["signup","login"], body: Credentials, response: Response,
     with database() as db:
         user = db.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
     salt = user["password"].split(":")[0] if user else secrets.token_hex(16)
-    password = salt + ":" + digest(body.password,salt)
+    if not hash_slots.acquire(blocking=False):
+        raise HTTPException(503, "Please try again shortly.", headers={"Retry-After": "2"})
+    try:
+        password = salt + ":" + digest(body.password,salt)
+    finally:
+        hash_slots.release()
     if mode == "login" and (not user or not hmac.compare_digest(password,user["password"])):
         raise HTTPException(401,"Incorrect email or password.")
     key = secrets.token_urlsafe(32)
@@ -101,7 +149,7 @@ def auth(mode: Literal["signup","login"], body: Credentials, response: Response,
             uid = user["id"]
         db.execute("DELETE FROM sessions WHERE expires<=? OR token=?", (time.time(),token(request)))
         db.execute("INSERT INTO sessions VALUES(?,?,?)",(hashlib.sha256(key.encode()).hexdigest(),uid,time.time()+604800))
-    response.set_cookie("roomly",key,httponly=True,samesite="strict",max_age=604800,secure=os.getenv("ROOMLY_SECURE_COOKIE")=="1" or request.url.scheme=="https")
+    response.set_cookie("roomly",key,httponly=True,samesite="strict",max_age=604800,secure=settings.secure_cookie or request.url.scheme=="https")
     return {"id":uid}
 
 @app.post("/api/logout")

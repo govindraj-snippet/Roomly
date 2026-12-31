@@ -6,7 +6,9 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 temp = tempfile.TemporaryDirectory()
-with patch.dict(os.environ, ROOMLY_DB=temp.name+"/test.sqlite3"):
+with patch.dict(os.environ, ROOMLY_DB=temp.name+"/test.sqlite3", ROOMLY_ENV="development",
+                     ROOMLY_HOSTS="testserver", ROOMLY_SECURE_COOKIE="0",
+                     ROOMLY_AUTH_PER_MINUTE="10", ROOMLY_API_PER_MINUTE="180"):
     from backend import server
 
 class Workflow(unittest.TestCase):

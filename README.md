@@ -16,18 +16,67 @@ Open http://127.0.0.1:8000. The new instance starts empty. It stores accounts an
 ## Verify
 
 ```sh
-python3 -m pip install httpx
+python3 -m pip install -r backend/requirements-test.txt
 python3 -m unittest discover -s tests
 sh tests/test-browser.sh
 ```
 
 Tests use temporary databases. Browser tests require Chrome, Node 22+, curl and port 8197.
 
-## Single-host deployment
+## Single VM without Docker
 
-Run `docker compose up -d --build` with Docker Compose v2. SQLite persists in the roomly-data volume. Back up the database using SQLite backup tools and test restoration before upgrades.
+Local development works without any environment variables. The application reads
+process variables at startup. It does not automatically load a .env file.
+For a production VM, use .env.example as a template for a systemd EnvironmentFile
+outside the checkout. Replace the example hostname and create the database
+directory on persistent storage, writable only by the service account.
 
-Before public access, configure a reverse proxy with HTTPS and request limits, including login throttling. Set ROOMLY_SECURE_COOKIE=1 and ROOMLY_HOSTS=localhost,127.0.0.1,your.actual.hostname in .env and recreate the container. Keep the loopback host for health checks. Review account recovery, moderation, location privacy and capacity before launch.
+| Variable | Development default | Production |
+| --- | --- | --- |
+| ROOMLY_ENV | development | production |
+| ROOMLY_DB | var/roomly.sqlite3 | Required absolute path outside frontend |
+| ROOMLY_HOSTS | localhost,127.0.0.1,testserver | Explicit comma-separated names without ports, including the health probe host |
+| ROOMLY_SECURE_COOKIE | 0 (also secure on HTTPS) | 1 |
+| ROOMLY_AUTH_PER_MINUTE | 10 | Login and signup combined per IP |
+| ROOMLY_API_PER_MINUTE | 180 | All API requests per IP, including auth |
+
+Run from the checkout with the virtual environment activated and production
+variables exported. Use one worker behind a local HTTPS reverse proxy.
+
+```sh
+python -m uvicorn backend.server:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1 --no-access-log
+curl -fsS http://127.0.0.1:8000/healthz
+```
+
+Terminate TLS at the proxy, redirect HTTP to HTTPS, preserve Host, overwrite
+X-Forwarded-For with the client IP and set X-Forwarded-Proto. Limit request sizes
+and traffic there too. Keep port 8000 private. Production sets HSTS, forces
+secure cookies and disables API documentation. The in-memory limits reset on
+restart and are independent per worker. Use shared limits before scaling out.
+A 429 response includes Retry-After in seconds.
+
+GET /healthz returns 200 when the users table can be read and 503 on database
+errors. Request logs go to stderr as JSON with a request ID, route template,
+status and elapsed milliseconds. Match the X-Request-ID response header to the
+log. Disable separate access logs that capture raw URLs or query strings.
+
+### Database upgrades
+
+Before upgrading, stop writes and take a verified SQLite backup including any
+pending WAL changes using the SQLite backup API. Keep a copy off the VM.
+Startup automatically applies pending migrations from backend/migrations.py.
+Existing unversioned Roomly databases start at version zero. SQLite user_version
+records successful upgrades. Append migrations in order, one complete statement
+per line or across multiple lines. A failed migration rolls back and prevents
+startup. For a downgrade, stop the service, restore the matching backup to a
+fresh path and restart the previous release with ROOMLY_DB pointing to it.
+
+### Optional Compose deployment
+
+Compose uses its own persistent volume and reads .env for substitutions.
+Set ROOMLY_ENV=production, ROOMLY_SECURE_COOKIE=1 and ROOMLY_HOSTS explicitly
+for production. Keep the same proxy and backup precautions. Run
+`docker compose up -d --build` to start.
 
 ## Location data
 

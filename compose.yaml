@@ -5,6 +5,10 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     environment:
+      ROOMLY_ENV: ${ROOMLY_ENV:-development}
+      ROOMLY_DB: /app/var/roomly.sqlite3
+      ROOMLY_API_PER_MINUTE: ${ROOMLY_API_PER_MINUTE:-180}
+      ROOMLY_AUTH_PER_MINUTE: ${ROOMLY_AUTH_PER_MINUTE:-10}
       ROOMLY_HOSTS: ${ROOMLY_HOSTS:-localhost,127.0.0.1}
       ROOMLY_SECURE_COOKIE: ${ROOMLY_SECURE_COOKIE:-0}
     volumes:
