@@ -1,150 +1,35 @@
-# 🏠 Roomly
-## Roommate Matching Platform - MVP
+# Roomly production layout
 
----
+FastAPI serves the unchanged frontend and API on the same origin. Run commands from this directory. The original app can keep running during tests. Only one server can bind port 8000 at a time.
 
-## 🎯 What is Roomly?
+## Run locally
 
-A roommate matching platform that connects compatible roommates based on:
-- 📍 Location preferences (city, area)
-- 💰 Budget compatibility
-- 🚬 Lifestyle habits (smoking, drinking, food)
-- 😴 Sleep schedule
-- 🧹 Cleanliness level
+Use Python 3.11 or newer in a virtual environment.
 
-**Core Philosophy: "Can I Live With This Person?"**
-
-This is **NOT** a dating app. Roomly focuses on practical roommate compatibility through smart discovery actions:
-- **💚 Connect** — "I could live with this person" (signals interest)
-- **📝 Shortlist** — "Save for later consideration" (no notification sent)
-- **➡️ Pass** — "Not a match for me" (won't show again)
-- **⭐ Super Match** — "Highly compatible!" (strong interest signal)
-
----
-
-## 📚 Documentation
-
-| Document | Description |
-|----------|-------------|
-| [**Phase Roadmap**](docs/PHASE_ROADMAP.md) ⭐ | **Phase-wise implementation guide (START HERE)** |
-| [Quick Start](docs/QUICKSTART.md) | Get up and running in 30 minutes |
-| [MVP Roadmap](docs/MVP_ROADMAP.md) | Detailed 12-week implementation plan |
-| [Tech Stack](docs/TECH_STACK.md) | Technologies, database schema, API endpoints |
-| [Deployment Guide](docs/DEPLOYMENT.md) | Deploy to production (Vercel + Render) |
-
----
-
-## 🚀 Quick Start
-
-```bash
-# Backend
-cd backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-
-# Frontend (new terminal)
-cd frontend
-npm install
-npm run dev
+```sh
+python3 -m pip install -r backend/requirements.txt
+python3 -m uvicorn backend.server:app --host 127.0.0.1 --port 8000
 ```
 
-See [Quick Start Guide](docs/QUICKSTART.md) for detailed setup.
+Open http://127.0.0.1:8000. The new instance starts empty. It stores accounts and messages in var/roomly.sqlite3 unless ROOMLY_DB specifies another path. Keep database files outside frontend/.
 
----
+## Verify
 
-## 🛠️ Tech Stack
-
-### Backend (Python)
-- **FastAPI** - Modern async web framework
-- **SQLAlchemy 2.0** - Async ORM
-- **PostgreSQL** - Database
-- **Redis** - Caching & sessions
-- **Celery** - Background tasks
-
-### Frontend (JavaScript)
-- **Next.js 14** - React framework
-- **shadcn/ui** - UI components
-- **Tailwind CSS** - Styling
-- **TanStack Query** - API state management
-
----
-
-## 📅 Implementation Roadmap (12 Weeks)
-
-### Phase 1: Foundation (Weeks 1-3)
-Project setup, database, authentication
-
-### Phase 2: User Data & Matching (Weeks 4-5)
-User profiles, preferences, compatibility algorithm
-
-### Phase 3: Core Features (Weeks 6-8)
-Discovery system, real-time chat, search
-
-### Phase 4: Polish & Launch (Weeks 9-12)
-Safety features, testing, deployment
-
-**📖 See [Phase Roadmap](docs/PHASE_ROADMAP.md) for detailed task breakdown**
-
----
-
-## 📊 Current Status
-
-| Phase | Status | Weeks |
-|-------|--------|-------|
-| Phase 1: Foundation | ✅ **Completed** | Weeks 1-3 |
-| Phase 2: User Data & Matching | ✅ **Completed** | Weeks 4-5 |
-| Phase 3: Core Features | ✅ **Completed** | Weeks 6-8 |
-| Phase 4: Polish & Launch | ✅ **Completed** | Weeks 9-12 |
-
----
-
-## 🎯 MVP Features
-
-- ✅ Email + Google OAuth authentication
-- ✅ User profiles with photo uploads
-- ✅ Multi-step preference form
-- ✅ Smart compatibility matching (0-100 score)
-- ✅ Discovery System (Connect/Shortlist/Pass/Super Match)
-- ✅ Real-time WebSocket chat
-- ✅ Search with filters
-- ✅ Report & block system
-
----
-
-## 💡 Getting Started
-
-1. Read the [Phase Roadmap](docs/PHASE_ROADMAP.md) for implementation guidance
-2. Follow the [Quick Start Guide](docs/QUICKSTART.md) to set up your environment
-3. Reference [Tech Stack](docs/TECH_STACK.md) for implementation details
-
----
-
-## 📂 Project Structure
-
-```
-roomly/
-├── backend/           # FastAPI application
-├── frontend/          # Next.js application
-├── docs/              # Documentation
-│   ├── INDEX.md       # Documentation index
-│   ├── QUICKSTART.md  # Setup guide
-│   ├── PHASE_ROADMAP.md  # Phase-wise implementation (⭐ START HERE)
-│   ├── MVP_ROADMAP.md # Detailed week-by-week plan
-│   └── TECH_STACK.md # Tech details & API
-└── README.md          # This file
+```sh
+python3 -m pip install httpx
+python3 -m unittest discover -s tests
+sh tests/test-browser.sh
 ```
 
----
+Tests use temporary databases. Browser tests require Chrome, Node 22+, curl and port 8197.
 
-## 📞 Support
+## Single-host deployment
 
-- 📖 Check the `docs/` folder first
-- 🐛 Open an issue on GitHub
-- 📧 Follow the Phase Roadmap for step-by-step implementation
+Run `docker compose up -d --build` with Docker Compose v2. SQLite persists in the roomly-data volume. Back up the database using SQLite backup tools and test restoration before upgrades.
 
----
+Before public access, configure a reverse proxy with HTTPS and request limits, including login throttling. Set ROOMLY_SECURE_COOKIE=1 and ROOMLY_HOSTS=localhost,127.0.0.1,your.actual.hostname in .env and recreate the container. Keep the loopback host for health checks. Review account recovery, moderation, location privacy and capacity before launch.
 
-*Created: July 2026*
-*Status: In Development - MVP Phase*
+## Location data
+
+See frontend/assets/areas-source.txt for OpenStreetMap attribution.
+The local index uses [GeoNames India postal data](https://download.geonames.org/export/zip/IN.zip) © GeoNames, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted and grouped by postal labels and selected PIN prefixes. Rebuild with `python scripts/build_places.py IN.zip` and restart. Search by PIN to find areas outside a city label. Postal labels do not always follow municipal boundaries. Coordinates can represent an entire postal zone. Manual entry and optional GPS are available.

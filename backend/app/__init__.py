@@ -1,3 +1,0 @@
-"""
-Roomly Application Package.
-"""

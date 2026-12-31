@@ -1,0 +1,2 @@
+Area centers and alternate names © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright
+OpenStreetMap snapshot 2026-12-31T09:25:18Z via Overpass. Includes supplemental aliases and an approximate Kothrud center. This area database is offered under ODbL 1.0.
